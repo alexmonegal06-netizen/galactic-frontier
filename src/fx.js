@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { V, damp, clamp, lerp, rng } from './util.js';
 import { GT, spr } from './models.js';
-import { S, G } from './state.js';
+import { S, G, emit } from './state.js';
 import { I, held, move } from './input.js';
 import { sfx } from './audio.js';
 export const cam = new T.PerspectiveCamera(62, 1, .3, 90000);
@@ -35,6 +35,13 @@ export const segHit = (a, b, c, r) => { v2.subVectors(b, a); const l = v2.length
 // Vol: compartit entre l'espai i l'atmosfera.
 export const F = { p: V(), yaw: 0, pit: 0, v: 0, thr: .35, wy: 0, wp: 0, st: { x: 0, y: 0 }, cy: 0, cp: 0, bank: 0, boost: 0, fwd: V(0, 0, -1), vel: V(), q: new T.Quaternion() };
 export function face(d) { F.yaw = Math.atan2(-d.x, -d.z); F.pit = Math.asin(clamp(d.y / (d.length() || 1), -1, 1)); F.cy = F.yaw; F.cp = F.pit; }
+// Escalfament del turbo: si el deixes anar a la zona vermella (80-99 %) es purga de cop; si arriba al 100 %, es bloqueja.
+export const HOT = .8; F.heat = 0; F.hot = 0;
+function heat(dt, on) {
+  F.cold = Math.max(0, (F.cold || 0) - dt); if (on && !F.hot && !F.cold) { F.heat += dt / (5 + S.up.motor * 1.3); F.on = 1; if (F.heat > HOT && Math.floor(G.time * 7) !== F.bp) { F.bp = Math.floor(G.time * 7); sfx.tick(.9); } if (F.heat >= 1) { F.heat = 1; F.hot = 1; F.on = 0; G.shake = Math.max(G.shake, .5); sfx.over(); emit('hot'); } return; }
+  if (F.on) { F.on = 0; if (F.heat > HOT) { F.heat = .15; F.purge = 1; F.kick = 1.3; F.v *= 1.15; sfx.purge(); emit('purge'); } } F.purge = Math.max(0, (F.purge || 0) - dt * 1.5); F.heat = Math.max(0, F.heat - dt / (F.hot ? 3.6 : 4.5)); if (F.hot && F.heat < .3) F.hot = 0;
+}
+export const cool = k => { F.heat = Math.max(0, F.heat - k); };
 export function flight(dt, o) {
   const m = move(), s = F.st;
   if (!o.auto) {
@@ -43,7 +50,7 @@ export function flight(dt, o) {
     const kx = G.touch ? s.x : clamp(s.x + m.x * .8, -1, 1);
     F.wy = damp(F.wy, -kx * o.turn, 7, dt); F.wp = damp(F.wp, -s.y * o.turn * .8 * (S.opt.inv ? -1 : 1), 7, dt);
     if (G.touch) { if (held('fwd')) F.thr = clamp(F.thr + dt * .9, 0, 1); if (held('back')) F.thr = clamp(F.thr - dt * 1.1, 0, 1); } else F.thr = clamp(F.thr + m.y * dt * .9, 0, 1);
-    F.boost = damp(F.boost, held('boost') ? 1 : 0, 4, dt); if (F.boost > .5) F.thr = Math.max(F.thr, .8);
+    heat(dt, held('boost')); F.boost = damp(F.boost, held('boost') && !F.hot ? 1 : 0, F.hot ? 8 : 4, dt); if (F.boost > .5) F.thr = Math.max(F.thr, .8);
     F.v = damp(F.v, F.thr * o.max + F.boost * o.boost, F.boost > .3 ? 2.4 : 1.6, dt);
   } else { F.wy = damp(F.wy, 0, 5, dt); F.wp = damp(F.wp, 0, 5, dt); s.x = s.y = 0; }
   F.yaw += F.wy * dt; F.pit = clamp(F.pit + F.wp * dt, -1.4, 1.4); F.bank = damp(F.bank, F.wy * .62, 5, dt);

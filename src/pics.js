@@ -14,6 +14,7 @@ const make = { nau() {
   const sc = new T.Scene(), o = Mo.ship(), l = new T.DirectionalLight('#fff0dc', 3.4), b = new T.DirectionalLight('#7ef7d4', 1.6); sc.environment = G.env; sc.environmentIntensity = .6; l.position.set(-5, 9, -6); b.position.set(8, 1, 7); sc.add(o, l, b); o.jets.forEach(j => j.visible = false); o.traverse(m => { if (m.material?.isShaderMaterial || m.isSprite) m.visible = false; });
   cam.position.set(-9.4, 6, -13.6); cam.lookAt(.3, .1, .6); const u = shot(sc, 720, 400); return u;
 } };
+export const forget = k => { delete pic[k]; };
 export function img(k) {
   if (pic[k]) return pic[k]; try {
     if (make[k]) return pic[k] = make[k](); const c = PLA[k], sc = new T.Scene(), o = Mo.planet(c, c.r); o.position.set(...c.pos); if (k === 'verdaia') o.ball.rotation.y = .75; o.u.sun.value.set(-.62, .42, .66).normalize(); sc.add(o); cam.position.set(c.pos[0], c.pos[1], c.pos[2] + c.r * (c.ring ? 8.6 : 4.5)); cam.lookAt(o.position); const u = shot(sc, 360, 360); o.traverse(m => m.geometry?.dispose()); return pic[k] = u;

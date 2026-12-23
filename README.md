@@ -19,6 +19,9 @@ npm run build
 - `surface.js`: planetes, aterratge, caminar i puzles
 - `models.js`: naus, plantes, criatures i cel, tot generat per codi
 - `ui.js`, `style.css`, `index.html`: pantalla i menús
+- `cave.js`: coves dels planetes
+- `race.js`: curses d'anelles
+- `story.js`: capítols, personatges i pintures de la nau
 - `missions.js`: feines generades per regles
 - `data.js`: planetes, espècies, minerals i textos
 - `audio.js`, `input.js`, `post.js`, `fx.js`, `state.js`, `util.js`: so, controls, efectes i partida guardada

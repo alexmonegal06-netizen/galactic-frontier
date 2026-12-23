@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { paint as P, at, mir, merge, loft, plate, rough, mat, V, rng, GLSL, clock, glowTex } from './util.js';
-import { SIG } from './data.js';
+import { SIG } from './data.js'; import { S } from './state.js'; import { PAINT } from './story.js';
 const cyl = (a, b, h, n = 10) => new T.CylinderGeometry(a, b, h, n), box = (x, y, z) => new T.BoxGeometry(x, y, z), sph = (r, a = 10, b = 8) => new T.SphereGeometry(r, a, b), ico = (r, d = 0) => new T.IcosahedronGeometry(r, d), cone = (r, h, n = 7) => new T.ConeGeometry(r, h, n), tor = (r, t, a = 6, b = 24, c = 6.2832) => new T.TorusGeometry(r, t, a, b, c);
 export const M = { hull: mat({ metalness: .3, roughness: .5 }), org: mat(), rock: mat({ roughness: .92 }), flora: mat({ sway: .012, side: T.DoubleSide }), grass: mat({ sway: .12, side: T.DoubleSide, roughness: .9 }) };
 const mesh = (g, m, sh = true) => { const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = sh; return o; };
@@ -9,8 +9,8 @@ export const GT = glowTex();
 export const glass = new T.MeshStandardMaterial({ color: '#1d3a48', roughness: .06, metalness: .92, envMapIntensity: 1.5 });
 
 // La nau: l'Esparver. Os, corall i cristall fosc.
-export function ship() {
-  const B = '#e9e0d0', D = '#3a3642', C = '#f0614a', K = '#77707c', g = [];
+function hull() {
+  const B = PAINT[S.paint]?.b || '#e9e0d0', D = '#3a3642', C = PAINT[S.paint]?.c || '#f0614a', U = S.up, K = '#77707c', g = [];
   g.push(P(loft([[-5.6, .12, .1, -.12], [-4.6, .5, .3, -.08], [-2.6, .95, .62, 0], [0, 1.25, .85, .05], [2.2, 1.2, .8, .08], [3.6, .85, .6, .1]], 14), B, 0));
   g.push(P(loft([[-4.2, .3, .16, -.32], [-1, .95, .3, -.62], [2, 1.05, .34, -.6], [3.4, .6, .26, -.4]], 10), D));
   g.push(P(loft([[-2.9, .1, .05, .42], [-2.2, .46, .14, .5], [-1, .6, .16, .6], [.3, .5, .16, .66], [1.1, .3, .22, .72]], 12, 2), D), P(at(box(.44, .5, .16), 0, .72, .05, -.2), '#8a4a3c'));
@@ -20,8 +20,26 @@ export function ship() {
     P(at(loft([[-1.1, .3, .3, 0], [-.4, .52, .5, 0], [2.6, .56, .54, 0], [3.5, .42, .42, 0]], 12, 2.2), 2.1, -.12, .8), K), P(at(loft([[-1.16, .2, .2, 0], [-1.05, .24, .24, 0]], 12, 2), 2.1, -.12, .8), '#0c0a10'), P(at(tor(.44, .09, 6, 16), 2.1, -.12, 4.26), D), P(at(cyl(.36, .36, .06, 16), 2.1, -.12, 4.24, Math.PI / 2), '#8fe8ff', 3.2),
     P(at(cyl(.07, .09, 2.6, 8), 4.1, -.34, 1.2, Math.PI / 2), D), P(at(cyl(.1, .1, .4, 8), 4.1, -.34, 0, Math.PI / 2), C), P(at(box(.09, .2, .8), 4.1, -.24, 1.9), K), P(at(box(.05, .05, 1.1), 5.36, -.38, 2.7), '#ff5a48', 2),
     P(at(box(.5, .05, .9), 1.05, .62, 1.3, 0, 0, -.6), K)];
-  g.push(...w, ...w.map(mir)); const gr = [P(at(box(.1, .7, .16), 1.2, -1, 1.6, 0, 0, .3), D), P(at(box(.5, .08, .7), 1.32, -1.36, 1.6), D)];
-  const o = new T.Group(), m = mesh(merge(g), M.hull); o.add(m); o.jets = []; o.gear = mesh(merge([...gr, ...gr.map(mir), P(at(box(.1, .6, .14), 0, -1, -2.4), D), P(at(box(.5, .08, .7), 0, -1.32, -2.4), D)]), M.hull); o.gear.visible = false; o.add(o.gear); o.can = new T.Group(); o.can.position.set(0, .82, .8); const cg = new T.SphereGeometry(1, 28, 18); cg.applyMatrix4(new T.Matrix4().makeScale(.6, .52, 1.95)); const cm = new T.Mesh(cg, glass); cm.position.set(0, -.16, -1.72); o.can.add(cm, mesh(P(at(tor(.565, .035, 6, 24, Math.PI), 0, -.16, -1.5, 0, 0, 0, 1, .92), C), M.hull)); o.add(o.can);
+  // Cada millora afegeix peces que es veuen des de fora.
+  if (U.motor > 0) w.push(P(at(plate([[2.1, 1.6], [3, 3.4], [3, 4.5], [2.1, 4.1]], .14), 0, .3, 0, 0, 0, .5), C), P(at(tor(.6, .07, 6, 18), 2.1, -.12, 3.7), C), P(at(tor(.6, .07, 6, 18), 2.1, -.12, 3.2), D));
+  if (U.motor > 1) g.push(P(at(loft([[-.8, .16, .14, 0], [0, .36, .34, 0], [2, .38, .36, 0], [2.6, .28, .28, 0]], 10, 2.2), 0, 1.12, 2), K), P(at(cyl(.24, .24, .06, 14), 0, 1.12, 4.62, Math.PI / 2), '#8fe8ff', 3.2), P(at(tor(.28, .07, 6, 14), 0, 1.12, 4.6), D));
+  if (U.motor > 2) w.push(P(at(loft([[-.9, .1, .1, 0], [0, .26, .26, 0], [1.6, .28, .28, 0], [2, .2, .2, 0]], 10, 2.2), 3.3, .1, 2.1), B), P(at(cyl(.18, .18, .06, 12), 3.3, .1, 4.12, Math.PI / 2), '#8fe8ff', 3.2), P(at(tor(.29, .05, 6, 14), 3.3, .1, 2.6), C));
+  if (U.armes > 0) w.push(P(at(cyl(.13, .13, .7, 8), 4.1, -.34, -.5, Math.PI / 2), D), P(at(tor(.14, .04, 5, 12), 4.1, -.34, -.86), '#ffb060', 1.6), P(at(box(.24, .26, .9), 4.1, -.34, .9), K));
+  if (U.armes > 1) w.push(P(at(cyl(.06, .08, 2.2, 8), 4.62, -.3, 1.5, Math.PI / 2), D), P(at(cyl(.09, .09, .3, 8), 4.62, -.3, .5, Math.PI / 2), C), P(at(box(.7, .1, .5), 4.36, -.3, 2), K));
+  if (U.armes > 2) w.push(P(at(cyl(.09, .11, 2.6, 8), .82, -.62, -2.6, Math.PI / 2), D), P(at(tor(.13, .04, 5, 12), .82, -.62, -3.8), '#ffb060', 2), P(at(box(.34, .34, 1.2), .82, -.6, -1.4), K));
+  if (U.escut > 0) w.push(P(at(ico(.2, 1), 5.36, .02, 2.6), SIG, 2.6), P(at(tor(.32, .05, 5, 16), 5.36, .02, 2.6, Math.PI / 2), D));
+  if (U.escut > 1) w.push(P(at(plate([[1.3, -.5], [2.9, .6], [2.9, 1], [1.3, 0]], .1), 0, .2, 0, 0, 0, -.07), D), P(at(plate([[1.4, -.34], [2.8, .66], [2.8, .8], [1.4, -.16]], .14), 0, .2, 0, 0, 0, -.07), SIG, 1.8));
+  if (U.escut > 2) { w.push(P(at(box(.12, .5, 1.8), 1.22, .3, -1.5, 0, -.16, -.3), C)); g.push(P(at(tor(.5, .06, 6, 22, Math.PI), 0, .3, -4.1), SIG, 2.4)); }
+  if (U.carga > 0) g.push(P(at(loft([[-1.6, .3, .1, 0], [-1, .7, .26, 0], [1.8, .74, .28, 0], [2.4, .4, .12, 0]], 10, 5), 0, -.88, .2), D), P(at(box(1.2, .08, .16), 0, -1.12, .2), C));
+  if (U.carga > 1) w.push(P(at(box(.5, .5, 1.5), 1.3, -.72, .9), K), P(at(box(.54, .54, .12), 1.3, -.72, .5), C), P(at(box(.54, .54, .12), 1.3, -.72, 1.3), C));
+  if (U.carga > 2) w.push(P(at(cyl(.3, .3, 2, 12), 3.15, -.5, 1.2, Math.PI / 2), B), P(at(tor(.31, .05, 5, 14), 3.15, -.5, .6), C), P(at(tor(.31, .05, 5, 14), 3.15, -.5, 1.8), C));
+  g.push(...w, ...w.map(mir));
+  return merge(g);
+}
+const canGeo = () => P(at(tor(.565, .035, 6, 24, Math.PI), 0, -.16, -1.5, 0, 0, 0, 1, .92), PAINT[S.paint]?.c || '#f0614a');
+export function ship() {
+  const D = '#3a3642', gr = [P(at(box(.1, .7, .16), 1.2, -1, 1.6, 0, 0, .3), D), P(at(box(.5, .08, .7), 1.32, -1.36, 1.6), D)];
+  const o = new T.Group(), m = mesh(hull(), M.hull); o.add(m); o.jets = []; o.gear = mesh(merge([...gr, ...gr.map(mir), P(at(box(.1, .6, .14), 0, -1, -2.4), D), P(at(box(.5, .08, .7), 0, -1.32, -2.4), D)]), M.hull); o.gear.visible = false; o.add(o.gear); o.can = new T.Group(); o.can.position.set(0, .82, .8); const cg = new T.SphereGeometry(1, 28, 18); cg.applyMatrix4(new T.Matrix4().makeScale(.6, .52, 1.95)); const cm = new T.Mesh(cg, glass); cm.position.set(0, -.16, -1.72); const ca = mesh(canGeo(), M.hull); o.can.add(cm, ca); o.add(o.can); o.dress = () => { m.geometry.dispose(); m.geometry = hull(); ca.geometry.dispose(); ca.geometry = canGeo(); };
   for (const x of [-2.1, 2.1]) { const j = jet('#7fdcfe', .46, 5); j.position.set(x, -.12, 4.3); o.add(j); o.jets.push(j); const pl = jet('#ff6a2c', .95, 10); pl.position.set(x, -.12, 4.2); pl.visible = false; o.add(pl); (o.plume ??= []).push(pl); const s = spr(GT, '#8fe4ff', 3.2, .75); s.position.set(x, -.12, 4.7); o.add(s); (o.gl ??= []).push(s); }
   for (const x of [-5.3, 5.3]) { const j = jet('#ffd9c0', .07, 6); j.position.set(x, -.36, 3.2); o.add(j); o.jets.push(j); }
   return o;
@@ -30,6 +48,21 @@ const jm = {}; export function jet(c, r, l) {
   jm[c] ??= new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { c: { value: new T.Color(c) }, uT: clock }, vertexShader: 'varying vec2 u;varying vec3 n,e;void main(){u=uv;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-p.xyz;gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform vec3 c;uniform float uT;varying vec2 u;varying vec3 n,e;void main(){float f=abs(dot(normalize(n+1e-5),normalize(e)));float y=clamp(u.y,.0001,1.),a=pow(y,1.6)*f*(.85+.15*sin(uT*60.+y*30.));gl_FragColor=vec4(mix(c,vec3(1.),pow(y,4.)*.8)*a*2.4,a);}' });
   const g = new T.CylinderGeometry(r, r * .08, l, 14, 1, true); g.rotateX(-Math.PI / 2); g.translate(0, 0, l / 2); return new T.Mesh(g, jm[c]);
 }
+// Tres pirates més i la nau capitana. Cada tipus té una silueta que es reconeix de lluny.
+const fg = {}; export function foe(t) {
+  const D = '#2b2430', R = '#a3302c', H = '#ff7a40', o = new T.Group();
+  fg[t] ??= merge({
+    vespa: () => { const w = [P(at(plate([[.2, -1.6], [2.6, -3.4], [3, -2.8], [1.4, .8], [.2, 1.2]], .12), 0, 0, 0, 0, 0, -.35), '#e0a020'), P(at(cyl(.2, .24, .4, 8), .5, 0, 2, Math.PI / 2), '#ffc040', 3)]; return [P(loft([[-2.8, .06, .06, 0], [-1.2, .5, .42, 0], [1.4, .55, .45, 0], [2.4, .2, .2, 0]], 8, 2), D), P(loft([[-1.6, .1, .06, .3], [-.7, .26, .2, .42], [.4, .12, .1, .45]], 8, 2), '#ffd060', 1.6), ...w, ...w.map(mir)]; },
+    cuirassat: () => { const w = [P(at(box(1.6, 2.2, 5), 2.9, 0, .4, 0, 0, .12), D), P(at(box(.3, 2.8, 3.4), 3.9, 0, -.6, 0, .12, .12), R), P(at(box(.36, .5, 3.44), 3.9, .55, -.6, 0, .12, .12), D), P(at(box(.38, .16, 2.2), 3.94, .55, -.6, 0, .12, .12), H, 1.6), ...[-1.3, 1.1].map(z => P(at(box(.4, 2.5, .22), 3.92, -.1, z - .6, 0, .12, .12), '#5a2024')), P(at(box(.5, .7, .7), 3.95, -.95, -.6, 0, .12, .12), '#4a4050'), P(at(cyl(.34, .42, 4, 8), 2.9, -.5, -3, Math.PI / 2), '#4a4050'), P(at(cyl(.24, .24, .2, 8), 2.9, -.5, -5, Math.PI / 2), '#b070ff', 3), P(at(cyl(.6, .7, .6, 8), 2.6, 0, 3.6, Math.PI / 2), '#ff5a30', 2.6)]; return [P(loft([[-4.4, .9, .7, 0], [-2.6, 1.6, 1.3, 0], [2, 1.9, 1.5, 0], [3.4, 1.2, 1, 0]], 8, 5), '#3a313f'), P(at(box(1.6, .3, .5), 0, 1.1, -2.9, .4), H, 1.8), P(at(plate([[0, -2.6], [2.4, -1.4], [2.4, -.9], [0, -1.6]], .5), 0, 0, -3, 0, 0, 0), R), P(at(plate([[0, -2.6], [2.4, -1.4], [2.4, -.9], [0, -1.6]], .5), 0, 0, -3, 0, 0, Math.PI), R), ...w, ...w.map(mir)]; },
+    minador: () => { const w = [P(at(plate([[.8, -1], [3.4, .4], [3.6, 2.4], [.8, 2.6]], .24), 0, .1, 0, 0, 0, .15), R), P(at(cyl(.3, .36, .5, 8), 1.2, .2, 3.3, Math.PI / 2), '#ff5a30', 2.6)]; return [P(loft([[-3.2, .4, .3, 0], [-1.6, 1, .7, .1], [1, 1.1, .8, .1], [3, .8, .6, 0]], 8, 3), D), P(at(sph(.95, 12, 9), 0, -.9, 1.2), '#5a2030'), P(at(tor(.98, .12), 0, -.9, 1.2, Math.PI / 2), '#ff4060', 2.4), P(at(box(1, .2, .3), 0, .72, -1.7, .3), H, 1.8), ...w, ...w.map(mir)]; },
+    voraç: () => { const w = [P(at(plate([[2, -3], [4, -13], [5.4, -12.4], [8.4, 3], [7, 8], [2, 7]], .7), 0, 0, 0, 0, 0, -.16), D), P(at(plate([[3.6, -10.4], [4, -13], [5.4, -12.4], [6.6, -6.4]], .85), 0, 0, 0, 0, 0, -.16), R), P(at(plate([[1.4, 1], [4.6, 3.4], [6, 9], [1.8, 8]], .5), 0, 1.4, 0, 0, 0, .75), R), P(at(cyl(1.1, 1.3, 1.4, 12), 2.6, 0, 9.2, Math.PI / 2), '#ff5a30', 2.8), P(at(cyl(.3, .4, 6, 8), 3.2, -1.1, -7, Math.PI / 2), '#4a4050')]; return [P(loft([[-9, .4, .3, 0], [-6, 1.8, 1.1, 0], [0, 3, 2, .1], [6, 3.2, 2.2, .2], [9, 2, 1.5, .1]], 10, 3), '#332a38'), P(loft([[-3, .3, .2, 1.6], [0, 1.1, .9, 2.4], [4, 1.2, 1.3, 2.8], [6, .7, .6, 2.6]], 8, 4), D), P(at(box(1.8, .3, .4), 0, 3, -.2, .5), H, 2.4), P(at(sph(1.3, 14, 10), 0, -1.6, -1), '#ff4030', 2), ...[-4, -1, 2, 5].map(z => P(at(cone(.35, 2.2, 5), 0, 2.6 + z * .12, z, .5), R)), ...w, ...w.map(mir)]; },
+  }[t]());
+  o.add(mesh(fg[t], M.hull)); const J = { vespa: ['#ffc050', .3, 4, 0, 2.2], cuirassat: ['#ff7040', .7, 4, 0, 3.8], minador: ['#ff7040', .5, 4, 0, 3.4], voraç: ['#ff5030', 1.3, 9, 2.6, 9.8] }[t]; o.jets = (J[3] ? [-J[3], J[3]] : [0]).map(x => { const j = jet(J[0], J[1], J[2]); j.position.set(x, 0, J[4]); o.add(j); return j; });
+  if (t === 'voraç') { o.gens = [-1, 1].map(s => { const m = mesh(merge([P(ico(1.15, 1), '#7ad0ff', 2.2), P(tor(1.6, .16).rotateX(Math.PI / 2), '#d8d0e0')]), M.hull); m.position.set(s * 5.6, 1.5, 2.6); o.add(m); return m; }); o.bub = new T.Mesh(new T.SphereGeometry(1, 28, 18), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { k: { value: 1 }, uT: clock }, vertexShader: 'varying vec3 n,e,q;void main(){q=position;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-p.xyz;gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform float k,uT;varying vec3 n,e,q;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(e))),2.5);gl_FragColor=vec4(vec3(.35,.75,1.)*(f+.12*step(.86,fract(q.y*7.+uT*.6)))*k,1.);}' })); o.bub.scale.set(10.5, 6, 14); o.add(o.bub); o.scale.setScalar(2.2); } else if (t === 'cuirassat') o.scale.setScalar(1.35);
+  return o;
+}
+export const missile = foe => { const c = foe ? '#ff5040' : '#7ef7d4', o = mesh(merge([P(loft([[-1.5, .05, .05, 0], [-1, .2, .2, 0], [1, .2, .2, 0]], 8, 2), foe ? '#4a3038' : '#ece4d6'), ...[0, 1, 2, 3].map(i => P(at(box(.05, .5, .5), 0, .28, .8).applyMatrix4(new T.Matrix4().makeRotationZ(i * Math.PI / 2)), foe ? '#a3302c' : '#f0614a')), P(at(cyl(.16, .16, .1, 8), 0, 0, 1.05, Math.PI / 2), c, 4)]), M.hull, false); o.add(spr(GT, c, 5, .8)); return o; };
+export const mine = () => { const o = mesh(merge([P(ico(1.6, 1), '#3a2430'), ...[[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(d => P(at(ico(.35), d[0] * 1.7, d[1] * 1.7, d[2] * 1.7), '#ff4060', 3))]), M.hull, false); o.add(spr(GT, '#ff4060', 9, .6)); return o; };
 let pg; export function pirate(big) {
   if (!pg) { const D = '#2b2430', R = '#a3302c', g = [P(loft([[-4, .1, .1, 0], [-2, .55, .5, 0], [1.5, .9, .7, 0], [3, .5, .4, 0]], 6, 2), D), P(loft([[-2.4, .1, .08, .4], [-1.2, .3, .26, .55], [.4, .16, .12, .6]], 8, 2), '#ff7a40', 1.4)];
     const w = [P(at(plate([[.5, -.6], [1.4, -.4], [3, -3.6], [3.5, -3.3], [2.9, 1.6], [.7, 1.8]], .2), 0, 0, 0, 0, 0, .45), D), P(at(plate([[2.6, -2.6], [3, -3.6], [3.5, -3.3], [3.1, .2]], .24), 0, .01, 0, 0, 0, .45), R), P(at(plate([[.4, 0], [1.6, .6], [2.2, 2.6], [.5, 2]], .14), 0, -.2, 0, 0, 0, -.7), R), P(at(cyl(.3, .36, .5, 8), .6, 0, 3, Math.PI / 2), '#ff5a30', 2.6)];
@@ -81,7 +114,7 @@ export function beast(k, o) {
   g.scale.setScalar(o.s); return g;
 }
 export const minGeo = () => merge([[0, 1.7, 0, 0], [.5, 1.1, .4, 1], [-.45, 1.2, -.45, 2.4], [.1, .8, .7, 4]].map(([x, h, t, a]) => P(at(new T.CylinderGeometry(.03, .28, h, 5), x, h / 2 - .15, Math.sin(a) * .4, 0, a, -t), '#ffffff', .55)));
-export const boulder = c => P(rough(rough(ico(1, 1), .5, 7), .1, 3), c, 0, '#ffffff').translate(0, .35, 0);
+export const boulder = (c, t = '#ffffff') => P(rough(rough(ico(1, 1), .5, 7), .1, 3), c, 0, t).translate(0, .35, 0);
 
 export function pylon(h, c = '#4a4460') { return mesh(merge([P(at(loft([[0, .9, .6, 0], [h * .7, .7, .5, 0], [h, .3, .5, 0]], 8, 5), 0, 0, 0, -Math.PI / 2), c, 0, '#8a80a4'), P(at(box(.14, h * .62, .06), 0, h * .42, .62), SIG, 1.1), P(at(box(.14, h * .62, .06), 0, h * .42, -.62), SIG, 1.1)]), M.rock); }
 export function temple(c = '#4a4460') { const g = [P(at(cyl(9, 10.5, 1.6, 10), 0, .2, 0), c), P(at(cyl(6.5, 7.5, .8, 10), 0, 1.2, 0), '#6a6288'), P(at(tor(5.6, .08, 4, 40), 0, 1.63, 0, Math.PI / 2), SIG, 1.4)]; for (let i = 0; i < 5; i++) { const a = i * 1.2566 + .3; g.push(P(at(loft([[0, .9, .7, 0], [5, .7, .55, .3], [9, .35, .3, 1.8]], 7, 5), Math.cos(a) * 7.6, 1, Math.sin(a) * 7.6, -Math.PI / 2, 0, 0).applyMatrix4(new T.Matrix4()), c, 0, '#9a90b8')); } g.push(P(at(cyl(.8, 1.3, 1.4, 8), 0, 2.2, 0), c)); return mesh(merge(g), M.rock); }

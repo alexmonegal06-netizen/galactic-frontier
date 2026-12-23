@@ -7,7 +7,7 @@ export const hit = a => edge.has(S.bind[a]) || edge.has('T:' + a);
 export const endFrame = () => { edge.clear(); I.dx = I.dy = 0; };
 export const clear = () => { down.clear(); edge.clear(); I.mx = I.my = I.sx = I.sy = 0; };
 const NM = { Space: 'Espai', ShiftLeft: 'Maj', ShiftRight: 'Maj dreta', Mouse0: 'Clic', Mouse2: 'Clic dret', Tab: 'Tab', ControlLeft: 'Ctrl', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
-const TN = { use: 'la mà', scan: 'l’escàner', fire: 'el raig', jump: 'la motxilla', boost: 'el turbo', drive: 'el salt', menu: 'el menú' };
+const TN = { use: 'la mà', scan: 'l’escàner', fire: 'el raig', jump: 'la motxilla', boost: 'el turbo', drive: 'el salt', missile: 'el míssil', menu: 'el menú' };
 export const key = (a, code = S.bind[a]) => G.touch && code === S.bind[a] ? TN[a] || a : NM[code] || code.replace(/^Key|^Digit/, '');
 const play = () => ['space', 'fly', 'foot'].includes(G.mode) && !G.menu;
 export function initInput(cv, ui) {

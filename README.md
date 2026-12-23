@@ -1,0 +1,22 @@
+# Galactic Frontier
+
+Joc d'exploració espacial en 3D, en català, per a PC i mòbil. Segueixes el senyal d'una galàxia que ja no existeix.
+
+## Jugar
+Obre `dist/index.html` al navegador. És un sol fitxer.
+
+## Compilar
+```
+npm install
+npm run build
+```
+
+## On és cada cosa (`src/`)
+- `main.js`: bucle principal, història i qualitat gràfica automàtica
+- `space.js`: espai, estació i combat
+- `surface.js`: planetes, aterratge, caminar i puzles
+- `models.js`: naus, plantes, criatures i cel, tot generat per codi
+- `ui.js`, `style.css`, `index.html`: pantalla i menús
+- `missions.js`: feines generades per regles
+- `data.js`: planetes, espècies, minerals i textos
+- `audio.js`, `input.js`, `post.js`, `fx.js`, `state.js`, `util.js`: so, controls, efectes i partida guardada

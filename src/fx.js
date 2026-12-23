@@ -1,0 +1,62 @@
+import * as T from 'three';
+import { V, damp, clamp, lerp, rng } from './util.js';
+import { GT, spr } from './models.js';
+import { S, G } from './state.js';
+import { I, held, move } from './input.js';
+import { sfx } from './audio.js';
+export const cam = new T.PerspectiveCamera(62, 1, .3, 90000);
+const q1 = new T.Quaternion(), e1 = new T.Euler(0, 0, 0, 'YXZ'), v1 = V(), v2 = V(), m1 = new T.Matrix4();
+export function makeFx(scene, N = 700) {
+  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), siz = new Float32Array(N), g = new T.BufferGeometry(), L = [];
+  const A = (n, a, s) => { const b = new T.BufferAttribute(a, s); b.setUsage(T.DynamicDrawUsage); g.setAttribute(n, b); return b; }, ap = A('position', pos, 3), ac = A('c', col, 3), as = A('s', siz, 1);
+  const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: { value: GT }, h: { value: 800 } }, vertexShader: 'attribute vec3 c;attribute float s;varying vec3 v;uniform float h;void main(){v=c;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(260.,s*h/max(.1,-p.z));}', fragmentShader: 'uniform sampler2D t;varying vec3 v;void main(){gl_FragColor=vec4(v*texture2D(t,gl_PointCoord).a,1.);}' });
+  const pts = new T.Points(g, m); pts.frustumCulled = false; scene.add(pts); const C = new T.Color();
+  const bolts = [], BM = new T.InstancedMesh(new T.CylinderGeometry(.16, .16, 6, 5).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ toneMapped: false, fog: false }), 140); BM.frustumCulled = false; BM.count = 0; BM.setColorAt(0, C); scene.add(BM);
+  const rings = [];
+  const fx = {
+    bolts, puff(p, c, n = 8, sp = 6, size = 1, life = .6, base) { C.set(c); for (let i = 0; i < n && L.length < N; i++) { const d = V(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize().multiplyScalar(sp * (.3 + Math.random())); if (base) d.add(base); L.push({ p: p.clone(), v: d, l: life * (.5 + Math.random() * .7), m: life, s: size * (.6 + Math.random() * .8), r: C.r * 2, g: C.g * 2, b: C.b * 2 }); } },
+    boom(p, k = 1) { fx.puff(p, '#fff0c8', 14, 16 * k, 5 * k, .5); fx.puff(p, '#ff8a3a', 34, 34 * k, 4.5 * k, 1.1); fx.puff(p, '#ff4020', 26, 14 * k, 7 * k, 1.7); fx.puff(p, '#ffe0a0', 26, 80 * k, .9 * k, 1.5);
+      const f = spr(GT, '#ffd8a0', 60 * k, 1); f.position.copy(p); scene.add(f); const r = new T.Mesh(new T.RingGeometry(.94, 1, 48), new T.MeshBasicMaterial({ color: '#ffb070', transparent: true, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })); r.position.copy(p); r.rotation.set(Math.random() * 3, Math.random() * 3, 0); scene.add(r); rings.push({ f, r, t: 0, k });
+      const d = p.distanceTo(cam.position); G.shake = Math.min(1, G.shake + clamp(k * 90 / (d + 40), 0, .9)); sfx.boom(clamp(260 / (d + 120), .1, 1) * Math.min(1.2, k)); },
+    shoot(p, d, sp, foe, dmg, life = 1.7) { if (bolts.length < 140) bolts.push({ p: p.clone(), v: d.clone().multiplyScalar(sp), foe, dmg, l: life }); },
+    tick(dt, onBolt) {
+      m.uniforms.h.value = innerHeight * G.pr * .9;
+      for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; o.l -= dt; if (o.l <= 0) { L[i] = L[L.length - 1]; L.pop(); continue; } o.p.addScaledVector(o.v, dt); o.v.multiplyScalar(1 - dt * 1.6); }
+      L.forEach((o, i) => { const k = clamp(o.l / o.m, 0, 1); pos[i * 3] = o.p.x; pos[i * 3 + 1] = o.p.y; pos[i * 3 + 2] = o.p.z; col[i * 3] = o.r * k; col[i * 3 + 1] = o.g * k * k; col[i * 3 + 2] = o.b * k * k; siz[i] = o.s * (1.4 - k * .6); });
+      g.setDrawRange(0, L.length); if (L.length) ap.needsUpdate = ac.needsUpdate = as.needsUpdate = true;
+      for (let i = bolts.length - 1; i >= 0; i--) { const b = bolts[i]; b.l -= dt; v1.copy(b.p); b.p.addScaledVector(b.v, dt); if (b.l <= 0 || onBolt?.(b, v1)) { bolts[i] = bolts[bolts.length - 1]; bolts.pop(); } }
+      bolts.forEach((b, i) => { m1.lookAt(b.p, v2.copy(b.p).add(b.v), T.Object3D.DEFAULT_UP); m1.setPosition(b.p); BM.setMatrixAt(i, m1); BM.setColorAt(i, b.foe ? C.setRGB(5, .9, .4) : C.setRGB(.8, 4, 3.4)); }); BM.count = bolts.length; if (bolts.length) { BM.instanceMatrix.needsUpdate = true; BM.instanceColor.needsUpdate = true; }
+      for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; r.r.scale.setScalar(r.k * (4 + 70 * (1 - Math.exp(-r.t * 3)))); r.r.material.opacity = Math.max(0, .8 - r.t); r.f.material.opacity = Math.max(0, 1 - r.t * 3.4); if (r.t > 1) { scene.remove(r.r, r.f); r.r.geometry.dispose(); r.r.material.dispose(); r.f.material.dispose(); rings.splice(i, 1); } }
+    },
+  }; return fx;
+}
+export const segHit = (a, b, c, r) => { v2.subVectors(b, a); const l = v2.lengthSq(), t = l ? clamp((c.x - a.x) * v2.x / l + (c.y - a.y) * v2.y / l + (c.z - a.z) * v2.z / l, 0, 1) : 0; const x = a.x + v2.x * t - c.x, y = a.y + v2.y * t - c.y, z = a.z + v2.z * t - c.z; return x * x + y * y + z * z < r * r; };
+
+// Vol: compartit entre l'espai i l'atmosfera.
+export const F = { p: V(), yaw: 0, pit: 0, v: 0, thr: .35, wy: 0, wp: 0, st: { x: 0, y: 0 }, cy: 0, cp: 0, bank: 0, boost: 0, fwd: V(0, 0, -1), vel: V(), q: new T.Quaternion() };
+export function face(d) { F.yaw = Math.atan2(-d.x, -d.z); F.pit = Math.asin(clamp(d.y / (d.length() || 1), -1, 1)); F.cy = F.yaw; F.cp = F.pit; }
+export function flight(dt, o) {
+  const m = move(), s = F.st;
+  if (!o.auto) {
+    if (G.touch) { const c = v => Math.sign(v) * Math.abs(v) ** 1.5; s.x = damp(s.x, c(I.sx), 9, dt); s.y = damp(s.y, c(I.sy), 9, dt); }
+    else { s.x += I.dx * .0042 * S.opt.sens; s.y += I.dy * .0042 * S.opt.sens; const l = Math.hypot(s.x, s.y); if (l > 1) { s.x /= l; s.y /= l; } s.x = damp(s.x, 0, 1.5, dt); s.y = damp(s.y, 0, 1.5, dt); }
+    const kx = G.touch ? s.x : clamp(s.x + m.x * .8, -1, 1);
+    F.wy = damp(F.wy, -kx * o.turn, 7, dt); F.wp = damp(F.wp, -s.y * o.turn * .8 * (S.opt.inv ? -1 : 1), 7, dt);
+    if (G.touch) { if (held('fwd')) F.thr = clamp(F.thr + dt * .9, 0, 1); if (held('back')) F.thr = clamp(F.thr - dt * 1.1, 0, 1); } else F.thr = clamp(F.thr + m.y * dt * .9, 0, 1);
+    F.boost = damp(F.boost, held('boost') ? 1 : 0, 4, dt); if (F.boost > .5) F.thr = Math.max(F.thr, .8);
+    F.v = damp(F.v, F.thr * o.max + F.boost * o.boost, F.boost > .3 ? 2.4 : 1.6, dt);
+  } else { F.wy = damp(F.wy, 0, 5, dt); F.wp = damp(F.wp, 0, 5, dt); s.x = s.y = 0; }
+  F.yaw += F.wy * dt; F.pit = clamp(F.pit + F.wp * dt, -1.4, 1.4); F.bank = damp(F.bank, F.wy * .62, 5, dt);
+  F.q.setFromEuler(e1.set(F.pit, F.yaw, 0)); F.fwd.set(0, 0, -1).applyQuaternion(F.q); F.vel.copy(F.fwd).multiplyScalar(F.v); F.p.addScaledVector(F.vel, dt);
+}
+export function shipPose(o, dt) { o.position.copy(F.p); o.quaternion.setFromEuler(e1.set(F.pit + F.wp * .1, F.yaw + F.wy * .08, F.bank)); const k = .25 + F.thr * .6 + F.boost * 1.3 + (G.drive ? 2.2 : 0) + Math.random() * .08; o.jets.forEach(j => j.scale.set(.8 + k * .2, .8 + k * .2, k)); o.gl.forEach(j => j.scale.setScalar(2 + Math.min(k, 2) * 1.6)); o.visible = !G.first; }
+export function chase(dt, dist = 17, high = 4.9) {
+  F.cy = damp(F.cy, F.yaw, G.first ? 60 : 6.5, dt); F.cp = damp(F.cp, F.pit, G.first ? 60 : 6.5, dt); q1.setFromEuler(e1.set(F.cp, F.cy, F.bank * (G.first ? .5 : .18)));
+  const b = F.boost + (G.drive || 0) * 1.6; if (G.first) cam.position.copy(F.p).add(v1.set(0, 1.05, -2.2).applyQuaternion(q1)); else cam.position.copy(F.p).add(v1.set(0, high, dist + b * 3).applyQuaternion(q1));
+  cam.quaternion.copy(q1); if (!G.first) cam.rotateX(-.09); fov(62 + b * 13, dt); shake(dt);
+}
+export function fov(f, dt) { const n = damp(cam.fov, f + (cam.aspect < 1 ? 14 : 0), 4, dt); if (Math.abs(n - cam.fov) > .01) { cam.fov = n; cam.updateProjectionMatrix(); } }
+export function shake(dt) { G.shake = Math.max(0, G.shake - dt * 1.3); const k = G.shake ** 2 * .05, t = G.time * 38; if (k > 1e-5) { cam.rotateX(Math.sin(t) * k); cam.rotateY(Math.sin(t * 1.3 + 2) * k); cam.rotateZ(Math.sin(t * .9 + 4) * k); } }
+export function dust(n = 170) { const r = rng(2), P = Array.from({ length: n }, () => { const a = r() * 6.283, d = 14 + r() * 90; return [Math.cos(a) * d, Math.sin(a) * d, r() * 260]; }), a = new Float32Array(n * 6), c = new Float32Array(n * 6), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(a, 3)); for (let i = 0; i < n; i++) c.set([0, 0, 0, .55, .8, .85], i * 6); g.setAttribute('color', new T.BufferAttribute(c, 3));
+  const o = new T.LineSegments(g, new T.LineBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); o.frustumCulled = false;
+  o.tick = (dt, sp) => { const len = Math.min(120, .4 + sp * .035); P.forEach((p, i) => { p[2] += Math.min(sp, 1500) * dt; if (p[2] > 30) p[2] -= 260; a.set([p[0], p[1], p[2] - 230 - len, p[0], p[1], p[2] - 230], i * 6); }); g.attributes.position.needsUpdate = true; o.position.copy(cam.position); o.quaternion.copy(cam.quaternion); o.material.opacity = clamp(.12 + sp / 500, 0, 1); }; return o; }

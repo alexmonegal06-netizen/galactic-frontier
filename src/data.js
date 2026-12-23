@@ -4,7 +4,7 @@ export const MIN = {
   lumen: { n: 'Lumen', c: '#ff8fc0', p: 48 }, piroxe: { n: 'Piroxè', c: '#ff7a3a', p: 62 }, criogel: { n: 'Criogel', c: '#7fe3ff', p: 56 }, eter: { n: 'Èter', c: '#e8d27a', p: 120 },
 };
 export const UP = {
-  motor: { n: 'Motor', d: 'Més velocitat i salts que gasten menys.', m: 'piroxe' }, armes: { n: 'Canons', d: 'Més dany i més cadència.', m: 'piroxe' },
+  motor: { n: 'Motor', d: 'Més velocitat i salts que gasten menys.', m: 'piroxe' }, armes: { n: 'Canons', d: 'Més dany, més cadència i més míssils.', m: 'piroxe' },
   escut: { n: 'Escut', d: 'Aguanta més i es recarrega abans.', m: 'criogel' }, carga: { n: 'Bodega', d: 'Més espai per a minerals.', m: 'lumen' },
   vestit: { n: 'Vestit i motxilla', d: 'Més protecció, oxigen i estona de vol.', m: 'lumen' },
 };

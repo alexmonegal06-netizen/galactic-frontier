@@ -3,7 +3,7 @@
 import * as T from 'three';
 import * as Mo from './models.js';
 import { V, rng, noise, clamp, fbm } from './util.js';
-import { SIG } from './data.js';
+import { SIG } from './data.js'; import { S as SV } from './state.js';
 const LOOK = {
   verdaia: { a: '#4a3a62', b: '#2f6a66', glow: ['#ff8fc0', '#7ef7d4'], fog: '#1a1430', seed: 21, n: 'Cova dels fanals' },
   cendra: { a: '#5a3c38', b: '#2f2228', glow: ['#ff8a3a', '#ffd070'], fog: '#200c0c', seed: 34, n: 'Gola de brasa' },
@@ -28,9 +28,9 @@ export function makeCave(k, x0, y0, z0, yaw, rel, node) {
   // contingut: tres fanals per encendre, minerals i la relíquia al fons
   const lamps = [1, R.length - 2, R.length - 1].map((i, n) => { const px = x0 + R[i][0], pz = z0 + R[i][1], y = fl(px, pz), m = Mo.pylon(3.4, '#3a3450'); m.position.set(px, y - .2, pz); const s = Mo.spr(Mo.GT, SIG, 1, .9); s.position.set(px, y + 3.9, pz); g.add(m, s); return { p: V(px, y, pz), s, lit: rel, n }; });
   const E = R[6], ex = x0 + E[0], ez = z0 + E[1], ey = fl(ex, ez), sh = Mo.shard(); sh.scale.setScalar(.8); sh.position.set(ex, ey + 2.2, ez); sh.visible = !rel; const cup = new T.Mesh(new T.IcosahedronGeometry(2, 1), new T.MeshStandardMaterial({ color: L.glow[0], emissive: L.glow[0], emissiveIntensity: .5, transparent: true, opacity: .4, flatShading: true, depthWrite: false })); cup.position.copy(sh.position); cup.visible = !rel; const ped = Mo.boulder('#5a5270'); const pm = new T.Mesh(ped, Mo.M.rock); pm.position.set(ex, ey - .5, ez); g.add(sh, cup, pm);
-  const nodes = new Set(), keep = nodes; for (const i of [1, 3, 5, 7, 8, 6, 6]) { const an = r() * 6.28, d = R[i][2] * .62, px = x0 + R[i][0] + Math.cos(an) * d, pz = z0 + R[i][1] + Math.sin(an) * d; if (sd(px, pz) < -1.4) keep.add(node(px, fl(px, pz), pz, g, i === 6 || i > 6 ? 3 : i === 3 ? 0 : 1)); }
+  const nodes = new Set(), keep = nodes; let nk = 0; for (const i of [1, 3, 5, 7, 8, 6, 6]) { const an = r() * 6.28, d = R[i][2] * .62, px = x0 + R[i][0] + Math.cos(an) * d, pz = z0 + R[i][1] + Math.sin(an) * d; const nid = 'cv_' + k + nk++; if (sd(px, pz) < -1.4 && !SV.puzzle[nid]) { const o = node(px, fl(px, pz), pz, g, i === 6 || i > 6 ? 3 : i === 3 ? 0 : 1); o.id = nid; keep.add(o); } }
   const f0 = R[1], y1 = Math.atan2(-f0[0], -f0[1]);
-  return { k, g, L, sd, fl, up, lamps, nodes, sh, cup, relic: V(ex, ey, ez), rel, start: V(x0, fl(x0, z0), z0), yaw: y1, door: V(x0, fl(x0, z0), z0), dispose() { g.traverse(o => o.geometry && !o.isSprite && o.geometry !== nodes.values().next().value?.m.geometry && o.geometry.dispose()); cg.forEach(m => m.dispose()); mt.dispose(); } };
+  return { k, g, L, sd, fl, up, lamps, nodes, sh, cup, relic: V(ex, ey, ez), rel, start: V(x0, fl(x0, z0), z0), yaw: y1, door: V(x0, fl(x0, z0), z0), dispose() { g.traverse(o => o.geometry && !o.isSprite && !o.userData.sh && o.geometry.dispose()); cg.forEach(m => m.dispose()); mt.dispose(); } };
 }
 export function mouth(k) {
   const L = LOOK[k], g = new T.Group(), b = Mo.boulder({ verdaia: '#6a5a78', cendra: '#3a2a30', nivia: '#9ab4cc' }[k], { verdaia: '#a58fb0', cendra: '#6a4a44', nivia: '#ffffff' }[k]); for (let i = 0; i < 9; i++) { const a = Math.PI * (i / 8), m = new T.Mesh(b, Mo.M.rock); m.position.set(Math.cos(a) * 4.6, Math.sin(a) * 4.9 - .6, (i % 2) * .5); m.scale.set(2.1, 1.9, 2.3 + (i % 3) * .5); m.rotation.set(i, i * 2.1, i); m.castShadow = m.receiveShadow = true; g.add(m); }

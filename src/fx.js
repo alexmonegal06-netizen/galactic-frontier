@@ -41,6 +41,7 @@ function heat(dt, on) {
   F.cold = Math.max(0, (F.cold || 0) - dt); if (on && !F.hot && !F.cold) { F.heat += dt / (5 + S.up.motor * 1.3); F.on = 1; if (F.heat > HOT && Math.floor(G.time * 7) !== F.bp) { F.bp = Math.floor(G.time * 7); sfx.tick(.9); } if (F.heat >= 1) { F.heat = 1; F.hot = 1; F.on = 0; G.shake = Math.max(G.shake, .5); sfx.over(); emit('hot'); } return; }
   if (F.on) { F.on = 0; if (F.heat > HOT) { F.heat = .15; F.purge = 1; F.kick = 1.3; F.v *= 1.15; sfx.purge(); emit('purge'); } } F.purge = Math.max(0, (F.purge || 0) - dt * 1.5); F.heat = Math.max(0, F.heat - dt / (F.hot ? 3.6 : 4.5)); if (F.hot && F.heat < .3) F.hot = 0;
 }
+export const rest = dt => { F.on = 0; heat(dt, false); };
 export const cool = k => { F.heat = Math.max(0, F.heat - k); };
 export function flight(dt, o) {
   const m = move(), s = F.st;
@@ -52,7 +53,7 @@ export function flight(dt, o) {
     if (G.touch) { if (held('fwd')) F.thr = clamp(F.thr + dt * .9, 0, 1); if (held('back')) F.thr = clamp(F.thr - dt * 1.1, 0, 1); } else F.thr = clamp(F.thr + m.y * dt * .9, 0, 1);
     heat(dt, held('boost')); F.boost = damp(F.boost, held('boost') && !F.hot ? 1 : 0, F.hot ? 8 : 4, dt); if (F.boost > .5) F.thr = Math.max(F.thr, .8);
     F.v = damp(F.v, F.thr * o.max + F.boost * o.boost, F.boost > .3 ? 2.4 : 1.6, dt);
-  } else { F.wy = damp(F.wy, 0, 5, dt); F.wp = damp(F.wp, 0, 5, dt); s.x = s.y = 0; }
+  } else { F.on = 0; heat(dt, false); F.boost = damp(F.boost, 0, 3, dt); F.wy = damp(F.wy, 0, 5, dt); F.wp = damp(F.wp, 0, 5, dt); s.x = s.y = 0; }
   F.yaw += F.wy * dt; F.pit = clamp(F.pit + F.wp * dt, -1.4, 1.4); F.bank = damp(F.bank, F.wy * .62, 5, dt);
   F.q.setFromEuler(e1.set(F.pit, F.yaw, 0)); F.fwd.set(0, 0, -1).applyQuaternion(F.q); F.vel.copy(F.fwd).multiplyScalar(F.v); F.p.addScaledVector(F.vel, dt);
 }

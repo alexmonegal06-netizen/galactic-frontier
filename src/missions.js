@@ -11,7 +11,7 @@ const GEN = {
 };
 const EX = {
   curses: () => { const o = Object.keys(PLA).filter(p => !PLA[p].hidden && (S.race[p]?.m || 0) < 3); if (!o.length) return null; const pl = pick(o); return { t: 'cursa', pl, cr: 320, h: pick(['Lliurament urgent', 'Aposta de cantina', 'Les anelles d’en Bru']), d: `Acaba la cursa d’anelles de ${PLA[pl].n}. Qualsevol medalla val.` }; },
-  caçagran: () => S.st.lands && S.rep > 3 ? { t: 'gran', n: 1, k: 0, cr: 520, h: pick(['Peix gros', 'Porten blindatge']), d: 'Abat un cuirassat dels Buits. Porta míssils.' } : null,
+  caçagran: () => S.st.lands && S.rep > 3 ? { t: 'gran', n: 1, k: 0, cr: 520, h: pick(['Peix gros', 'Porten blindatge']), d: 'Abat un cuirassat dels Buits. Porta míssils. Ronda pel camp d’asteroides.' } : null,
 };
 on('raceend', () => S.ms.filter(m => m.t === 'cursa' && m.pl === G.planet).forEach(done)); on('kill', t => { if (t === 'cuirassat' || t === 'alfa') S.ms.filter(m => m.t === 'gran').forEach(done); });
 export function offers(force) { if (S.offers.length && !force) return; const busy = S.ms.map(m => m.t); let k = Object.keys(GEN).filter(t => !busy.includes(t)); if (SPE && vis().every(p => SPE[p].filter(s => !S.seen[s[0]]).length < 2)) k = k.filter(t => t !== 'ciencia'); k.sort(() => Math.random() - .5); S.offers = k.slice(0, 3).map(t => { let m = GEN[t](); if (t === 'ciencia') { let i = 0; while (SPE[m.pl].filter(s => !S.seen[s[0]]).length < 2 && i++ < 9) m = GEN[t](); } return { ...m, uid: S.mid++ }; }); const ex = Object.values(EX).map(f => f()).filter(m => m && !busy.includes(m.t)); if (ex.length) S.offers[S.offers.length > 2 ? 2 : S.offers.length] = { ...pick(ex), uid: S.mid++ }; save(); }

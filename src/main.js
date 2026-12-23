@@ -4,7 +4,7 @@ import { S, G, had, save, on, emit, load } from './state.js';
 import { PLA, FRAG, LORE, SPE, SIG } from './data.js';
 import { clamp, clock, V, sstep } from './util.js';
 import { I, initInput, hit, held, endFrame, key, clear } from './input.js';
-import * as A from './audio.js'; import * as SP from './space.js'; import * as SU from './surface.js'; import * as U from './ui.js'; import { cam, F } from './fx.js';
+import * as A from './audio.js'; import * as SP from './space.js'; import * as SU from './surface.js'; import * as U from './ui.js'; import { cam, F, speed, speedTick } from './fx.js';
 const $ = s => document.querySelector(s), html = document.documentElement, cv = $('#c'), v = V(), w = V();
 let R, lastT = 0, fA = 0, fN = 0, low = 0, scale = 1, sc = null, sp = 0, snap = null, pingT = 0, trans = null, endT = 0, choice = null, title = 0;
 try { R = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); } catch { $('#load p').textContent = 'Aquest navegador no pot obrir gràfics 3D (WebGL). Prova-ho amb un altre.'; throw 0; }
@@ -65,11 +65,11 @@ export function step(dt) {
 // La foto es fa amb una càmera pròpia, a prop de l'espècie i a la mateixa línia de visió.
 const pp = V(), pq = cam.quaternion.clone();
 function shoot() {
-  warp(0, 0, 1);  const hid = [7, 8].map(i => SU.scene.children[i]), was = hid.map(o => o.visible); hid.forEach(o => o.visible = false); pp.copy(cam.position); pq.copy(cam.quaternion);
+  warp(0); speed.visible = false;  const hid = [7, 8].map(i => SU.scene.children[i]), was = hid.map(o => o.visible); hid.forEach(o => o.visible = false); pp.copy(cam.position); pq.copy(cam.quaternion);
   const b = snap, d = Math.max(b.sz || 3, 1) * 1.15 / Math.tan(cam.fov * Math.PI / 360); v.copy(pp).sub(b.p); const l = v.length(); v.y = clamp(v.y, l * -.1, l * .35); v.setLength(Math.min(l, d)).add(b.p); v.y = Math.max(v.y, SU.ground(v.x, v.z, v.y + 1) + .7); cam.position.copy(v); cam.lookAt(b.p); cam.updateMatrixWorld();
   if (G.q > 0) post(R, SU.scene, cam, .2); else R.render(SU.scene, cam); photo(b); cam.position.copy(pp); cam.quaternion.copy(pq); cam.updateMatrixWorld(); hid.forEach((o, i) => o.visible = was[i]); snap = null;
 }
-function render() { if (snap && G.planet && SU.world()) shoot(); const s = G.planet && SU.world() ? SU.scene : SP.scene, fl = (G.mode === 'space' || G.mode === 'fly') && !G.menu && SU.world()?.land !== 2; warp(fl ? Math.min(1.2, F.boost + (G.drive || 0) + (F.kick || 0) * .3) : 0, G.time, innerWidth / innerHeight); if (G.q > 0) post(R, s, cam, G.planet ? .2 : .34); else R.render(s, cam); snap = null; }
+function render() { if (snap && G.planet && SU.world()) shoot(); const s = G.planet && SU.world() ? SU.scene : SP.scene, fl = (G.mode === 'space' || G.mode === 'fly') && !G.menu && SU.world()?.land !== 2; tb = fl ? Math.min(1.2, F.boost + (G.drive || 0) + (F.kick || 0) * .3) : 0; warp(tb); speedTick(s, fl ? Math.max(tb, F.thr ** 2 * .22) : 0); if (G.q > 0) post(R, s, cam, G.planet ? .2 : .34); else R.render(s, cam); snap = null; }
 function loop(t) { requestAnimationFrame(loop); const r = (t - lastT) / 1000; lastT = t; if (G.manual) return; adapt(r); step(clamp(r, .001, .05)); render(); }
 addEventListener('visibilitychange', () => { if (document.hidden) save(); }); addEventListener('pagehide', save);
 window.GF = { postSize, G, S, F, SP, SU, U, A, emit, step, render, P: SU.P, R, cam, run(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt); render(); } };

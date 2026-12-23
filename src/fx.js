@@ -54,16 +54,25 @@ export function shipPose(o, dt) {
   o.position.copy(F.p); o.quaternion.setFromEuler(e1.set(F.pit + F.wp * .1, F.yaw + F.wy * .08, F.bank));
   // Encesa del turbo: cop de càmera, so i flamarada. Es rearma quan el deixes anar.
   const b = Math.max(F.boost, Math.min(1, G.drive || 0)); if (b > .12 && !F.lit) { F.lit = 1; F.kick = 1; G.shake = Math.max(G.shake, .55); sfx.turbo(); } else if (b < .06) F.lit = 0; F.kick = damp(F.kick || 0, 0, 3.2, dt);
-  const fl = Math.random() * .1, k = .08 + F.thr * .72 + b * 1.7 + (G.drive || 0) * .8 + F.kick * .9 + fl, w = .55 + F.thr * .4 + b * .75 + F.kick * .3; o.jets[0].material.uniforms.c.value.lerpColors(JC[0], JC[1], b); o.jets.forEach((j, i) => i < 2 ? j.scale.set(w, w, k) : j.scale.set(1, 1, Math.max(.001, b * 1.5 + F.kick * .5)));
-  o.gl.forEach(j => { j.scale.setScalar(.9 + F.thr * 2 + b * 1.9 + F.kick * 3 + fl * 2); j.material.color.lerpColors(JC[0], JC[1], b * .85); }); o.visible = !G.first;
+  const fl = Math.random() * .1, k = .08 + F.thr * .72 + b * 1.7 + (G.drive || 0) * .8 + F.kick * .9 + fl, w = .55 + F.thr * .4 + b * .95 + F.kick * .4; o.plume.forEach(j => { j.visible = b > .03 && !(G.mode === 'foot'); const z = b * .9 + F.kick * .55 + fl; j.scale.set(.55 + b * .5 + F.kick * .3, .55 + b * .5 + F.kick * .3, z); }); o.jets[0].material.uniforms.c.value.lerpColors(JC[0], JC[1], b); o.jets.forEach((j, i) => i < 2 ? j.scale.set(w, w, k) : j.scale.set(1, 1, Math.max(.001, b * 1.5 + F.kick * .5)));
+  o.gl.forEach(j => { j.scale.setScalar(.9 + F.thr * 2 + b * 1.9 + F.kick * 4 + fl * 2); j.material.color.lerpColors(JC[0], JC[1], b * .85); }); o.visible = !G.first;
 }
 export function chase(dt, dist = 17, high = 4.9) {
   F.cy = damp(F.cy, F.yaw, G.first ? 60 : 6.5, dt); F.cp = damp(F.cp, F.pit, G.first ? 60 : 6.5, dt); q1.setFromEuler(e1.set(F.cp, F.cy, F.bank * (G.first ? .5 : .18)));
-  const b = F.boost + (G.drive || 0) * 1.6; if (G.first) cam.position.copy(F.p).add(v1.set(0, 1.05, -2.2).applyQuaternion(q1)); else cam.position.copy(F.p).add(v1.set(0, high, dist - 1.5 + F.thr * 2 + b * .8 + (F.kick || 0) * 3).applyQuaternion(q1));
-  cam.quaternion.copy(q1); if (!G.first) cam.rotateX(-.09); fov(58 + F.thr * 6 + b * 17 + (F.kick || 0) * 6, dt); if (b > .3) G.shake = Math.max(G.shake, Math.min(b, 1) * .2); shake(dt);
+  const b = F.boost + (G.drive || 0) * 1.6; if (G.first) cam.position.copy(F.p).add(v1.set(0, 1.05, -2.2).applyQuaternion(q1)); else cam.position.copy(F.p).add(v1.set(0, high, dist - 1.5 + F.thr * 2 + b * 1.2 + (F.kick || 0) * 5).applyQuaternion(q1));
+  cam.quaternion.copy(q1); if (!G.first) cam.rotateX(-.09); fov(58 + F.thr * 6 + b * 24 + (F.kick || 0) * 8, dt); if (b > .3) G.shake = Math.max(G.shake, Math.min(b, 1) * .28); shake(dt);
 }
 export function fov(f, dt) { const n = damp(cam.fov, f + (cam.aspect < 1 ? 14 : 0), 4, dt); if (Math.abs(n - cam.fov) > .01) { cam.fov = n; cam.updateProjectionMatrix(); } }
 export function shake(dt) { G.shake = Math.max(0, G.shake - dt * 1.3); const k = G.shake ** 2 * .05, t = G.time * 38; if (k > 1e-5) { cam.rotateX(Math.sin(t) * k); cam.rotateY(Math.sin(t * 1.3 + 2) * k); cam.rotateZ(Math.sin(t * .9 + 4) * k); } }
 export function dust(n = 170) { const r = rng(2), P = Array.from({ length: n }, () => { const a = r() * 6.283, d = 14 + r() * 90; return [Math.cos(a) * d, Math.sin(a) * d, r() * 260]; }), a = new Float32Array(n * 6), c = new Float32Array(n * 6), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(a, 3)); for (let i = 0; i < n; i++) c.set([0, 0, 0, .55, .8, .85], i * 6); g.setAttribute('color', new T.BufferAttribute(c, 3));
   const o = new T.LineSegments(g, new T.LineBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); o.frustumCulled = false;
   o.tick = (dt, sp) => { const len = Math.min(120, .4 + sp * .035); P.forEach((p, i) => { p[2] += Math.min(sp, 1500) * dt; if (p[2] > 30) p[2] -= 260; a.set([p[0], p[1], p[2] - 230 - len, p[0], p[1], p[2] - 230], i * 6); }); g.attributes.position.needsUpdate = true; o.position.copy(cam.position); o.quaternion.copy(cam.quaternion); o.material.opacity = clamp(.12 + sp / 500, 0, 1); }; return o; }
+
+// Línies de velocitat: tires 3D al voltant de la càmera. Van amb qualsevol qualitat gràfica.
+const SN = 130, sg = new T.InstancedBufferGeometry(); { const r = rng(9), a = new Float32Array(SN * 4); for (let i = 0; i < SN; i++) a.set([r() * 6.283, 8 + r() ** 1.5 * 34, r(), r()], i * 4); sg.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); sg.setIndex([0, 1, 2, 0, 2, 3]); sg.setAttribute('i', new T.InstancedBufferAttribute(a, 4)); sg.instanceCount = SN; }
+const su = { s: { value: 0 }, w: { value: 0 } };
+export const speed = new T.Mesh(sg, new T.ShaderMaterial({ uniforms: su, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+  vertexShader: 'attribute vec4 i;uniform float s,w;varying float a;varying vec2 q;varying float h;void main(){float z=-220.+mod(i.z*230.+s*(.75+i.w*.5),230.),l=4.+w*30.;vec2 c=vec2(cos(i.x),sin(i.x));vec3 p=vec3(c*i.y+vec2(-c.y,c.x)*position.x*(.035+w*.05),z-position.y*l);q=vec2(position.x,position.y);h=i.w;a=smoothstep(-220.,-130.,z)*smoothstep(-2.,-9.,p.z)*step(i.w,.15+w);gl_Position=projectionMatrix*vec4(p,1.);}',
+  fragmentShader: 'uniform float w;varying float a,h;varying vec2 q;void main(){float f=a*(1.-q.x*q.x)*(1.-q.y)*min(1.,w*1.3);gl_FragColor=vec4(mix(vec3(.65,.95,1.),vec3(1.,.72,.5),step(.7,h))*f*1.15,f);}' }));
+speed.frustumCulled = false; speed.visible = false; speed.renderOrder = 9; let st = 0;
+export function speedTick(scene, w) { const dt = clamp(G.time - st, 0, .1); st = G.time; speed.visible = w > .02; if (!speed.visible) return; if (speed.parent !== scene) scene.add(speed); su.s.value = (su.s.value + dt * (70 + w * 330)) % 46000; su.w.value = w; }

@@ -2,10 +2,12 @@ import * as T from 'three';
 import { V, clamp, damp, lerp, sstep, rng, hash2 } from './util.js';
 import { PLA, SIG } from './data.js';
 import * as Mo from './models.js';
-import { S, G, emit, give, save, misMax } from './state.js';
+import { S, G, emit, give, save, misMax, dif } from './state.js';
 import { I, held, hit, key } from './input.js';
 import { sfx, motif } from './audio.js';
 import { loot, makeFx, cam, F, flight, shipPose, chase, face, segHit, dust, fov } from './fx.js';
+import { makeTraffic } from './traffic.js';
+let tr = null; export const traffic = () => tr;
 export const scene = new T.Scene(); export const STA = V(4750, 170, 2350); const FIELD = V(1500, 0, 3300);
 export const PW = [{ id: 'mestral', n: 'Nau abandonada', p: V(900, 260, 5600) }, { id: 'gavina', n: 'Nau abandonada', p: V(-5100, -180, 1300) }, { id: 'xaloc', n: 'Nau abandonada', p: V(4600, 500, -4200) }];
 let fx, sh, sky, st, du, sta, sun, sunL, amb, asts = [], astM = [], foes = [], gal, cool = 0, side = 1, noHit = 9, lead = null, amT = 100, buoy, belt = 0; export const pl = {};
@@ -29,7 +31,7 @@ export function init(R) {
 export const setGal = k => { gal.visible = k > 0; gal.pts.material.opacity = k * .55; gal.pts.material.size = 26 * 190 / 7; gal.core.material.opacity = k * .8; };
 function astDraw(dt) { for (const o of asts) { o.a += o.w * dt; q.setFromAxisAngle(o.ax, o.a); m4.compose(o.p, q, v.setScalar(o.on ? o.s : .001)); astM[o.k].setMatrixAt(o.i, m4); } astM.forEach(m => m.instanceMatrix.needsUpdate = true); }
 export function place(from) {
-  foes.forEach(f => scene.remove(f.m)); foes = []; clearShots(); F.heat = F.hot = 0; G.combat = 0; F.st.x = F.st.y = 0; F.boost = 0; G.drive = 0;
+  foes.forEach(f => scene.remove(f.m)); foes = []; tr?.drop(); clearShots(); F.heat = F.hot = 0; G.combat = 0; F.st.x = F.st.y = 0; F.boost = 0; G.drive = 0;
   if (PLA[from]) { const o = pl[from], d = v.copy(o.position).negate().normalize().add(w.set(.25, .3, .2)).normalize(); F.p.copy(o.position).addScaledVector(d, PLA[from].r * 1.75); face(w.copy(d)); F.v = 130; F.thr = .6; }
   else if (from === 'sta') { F.p.copy(STA).add(v.set(-150, 20, 120)); face(w.set(...PLA.verdaia.pos).sub(F.p)); F.v = 30; F.thr = .3; }
   else { F.p.set(4300, 190, 2620); v.set(...PLA.verdaia.pos); F.p.sub(v).multiplyScalar(2.1).add(v); face(w.set(...PLA.verdaia.pos).sub(F.p)); F.v = 40; F.thr = .35; }
@@ -39,19 +41,22 @@ export function place(from) {
 const FT = {
   pirata: { n: 'Pirata', hp: 34, r: 5, v: 96, w: 1.45, d: 5, b: 4, c: 1.7, near: 85, cr: 55 }, vespa: { n: 'Vespa', hp: 18, r: 4, v: 150, w: 2.3, d: 3, b: 3, c: 1.1, near: 60, cr: 40 },
   cuirassat: { n: 'Cuirassat', hp: 260, r: 8, v: 66, w: .95, d: 13, b: 3, c: 1.7, near: 170, cr: 190, slow: 1 }, minador: { n: 'Minador', hp: 60, r: 5.5, v: 118, w: 1.1, d: 4, b: 3, c: 2.2, near: 150, cr: 110 },
+  dron: { n: 'Dron de pràctiques', hp: 24, r: 7, v: 26, w: .5, d: 0, b: 1, c: 1e9, near: 1, cr: 0, slow: 1 },
   alfa: { n: 'Buit alfa', hp: 260, r: 12, v: 60, w: .7, d: 9, b: 4, c: .9, near: 190, cr: 400, slow: 1 }, voraç: { n: 'Capità Voraç', hp: 900, r: 17, v: 70, w: .75, d: 9, b: 7, c: 1, near: 260, cr: 1500, slow: 1 },
 };
 export function spawnFoe(p, o = {}) {
-  const t = o.t || (o.big ? 'alfa' : 'pirata'), c = FT[t], m = t === 'pirata' || t === 'alfa' ? Mo.pirate(t === 'alfa') : Mo.foe(t), hp = c.hp * (c.slow ? 1 : 1 + S.frag.length * .28); m.position.copy(p); scene.add(m);
+  const t = o.t || (o.big ? 'alfa' : 'pirata'), c = FT[t], m = t === 'pirata' || t === 'alfa' ? Mo.pirate(t === 'alfa') : Mo.foe(t), hp = c.hp * dif().hp * (c.slow ? 1 : 1 + S.frag.length * .28); m.position.copy(p); scene.add(m);
   const f = { m, t, c, p: p.clone(), q: new T.Quaternion(), v: 60, hp, mx: hp, cd: 1 + Math.random() * 2, st: 0, tm: 0, big: c.slow, r: c.r, d: V(), home: o.home, n: o.n || c.n, sp: 4, w: Math.random() * 6 }; if (t === 'voraç') { f.gen = m.gens.map(g => ({ g, hp: 150, p: V() })); f.ph = 0; boss = f; } foes.push(f); return f;
 }
+export const spawnDron = () => { spawnFoe(ahead(300, 60), { t: 'dron' }); }; export const hasDron = () => foes.some(f => f.t === 'dron');
+export function dropDron() { foes = foes.filter(f => f.t !== 'dron' || (scene.remove(f.m), 0)); }
 // Barreja d'enemics segons com va la partida.
 const mix = i => { const r = Math.random(), l = S.frag.length + (S.rep > 6) + (S.rep > 14); if (i === 0 && l > 1 && r < .35) return 'cuirassat'; if (l > 0 && r < .55) return 'vespa'; if (l > 1 && r < .75) return 'minador'; return 'pirata'; };
 let boss = null; export const bossInfo = () => boss && foes.includes(boss) ? { n: boss.n, k: boss.hp / boss.mx, g: boss.gen.filter(g => g.hp > 0).length } : null;
 export const LAIR = V(-1200, 500, -5200);
 function ahead(d, s) { return v.copy(F.p).addScaledVector(F.fwd, d).add(w.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(s)).clone(); }
 export function ambush(n, t) { for (let i = 0; i < n; i++) { const k = mix(i); spawnFoe(ahead(650, 260), { t: k }); if (k === 'vespa') spawnFoe(ahead(680, 260), { t: k }); } G.combat = 6; sfx.no(); emit('say', 'Brúixola', t); }
-export function damage(n) { if (G.god) return; noHit = 0; G.hurt = 1; sfx.hurt(); G.shake = Math.min(1, G.shake + .25); const a = Math.min(G.sh, n); G.sh -= a; S.hull -= (n - a); if (S.hull <= 0) { S.hull = 0; fx.boom(F.p, 1.6); sh.visible = false; emit('dead', 'nau'); } }
+export function damage(n) { if (G.god || !n) return; n *= dif().dmg; noHit = 0; G.hurt = 1; sfx.hurt(); G.shake = Math.min(1, G.shake + .25); const a = Math.min(G.sh, n); G.sh -= a; S.hull -= (n - a); if (S.hull <= 0) { S.hull = 0; fx.boom(F.p, 1.6); sh.visible = false; emit('dead', 'nau'); } }
 export function bodies() { return Object.keys(PLA).filter(k => !PLA[k].hidden || S.frag.length === 3).map(k => ({ id: k, n: PLA[k].n, p: pl[k].position, r: PLA[k].r })); }
 export const dress = () => sh.dress();
 export function targets() { const a = [...bodies(), { id: 'sta', n: 'Estació Llindar', p: STA, r: 70 }, { id: 'camp', n: 'Camp d’asteroides', p: FIELD, r: 200 }]; PW.forEach(o => { if (S.seen['w_' + o.id] || S.want === o.id || F.p.distanceTo(o.p) < 2600) a.push({ id: o.id, n: S.want === o.id ? 'Nau de la Mestral' : o.n, p: o.p, r: 30 }); }); const b = S.ms.find(m => m.t === 'paquet' && !m.ok); if (S.lair && !foes.includes(boss)) a.push({ id: 'cau', n: 'Cau d’en Voraç', p: LAIR, r: 60 }); if (b) a.push({ id: 'boia', n: 'Boia d’entrega', p: V(...b.pos), r: 20 }); return a; }
@@ -65,7 +70,8 @@ function drive(dt) {
 }
 function stop(ok) { G.drive = 0; G.dOn = 0; F.thr = .35; if (ok) { sfx.ok(); G.shake = .5; } }
 export function tick(dt) {
-  const T0 = G.mode === 'title' || G.mode === 'end', play = G.mode === 'space'; du.visible = !T0;
+  tr ??= makeTraffic(scene, { stops: [STA, V(...PLA.verdaia.pos).add(V(PLA.verdaia.r * 2.1, 60, PLA.verdaia.r * .8)), V(1500, 240, 2300)], bodies, puff: p => fx.puff(p, '#ff8a50', 3, 12, 3, .8), boom: p => fx.boom(p, 2.2) });
+  const T0 = G.mode === 'title' || G.mode === 'end', play = G.mode === 'space'; tr.tick(dt, play); G.boss = foes.includes(boss); du.visible = !T0;
   if (play) {
     G.sh = noHit > 4 ? Math.min(maxSh(), G.sh + dt * (9 + S.up.escut * 5)) : G.sh; noHit += dt; if (S.fuel < 30) S.fuel = Math.min(30, S.fuel + dt * .5);
     const t = getT();
@@ -103,7 +109,7 @@ const shielded = f => f.gen?.some(g => g.hp > 0);
 function hurtFoe(f, d, p) { const sd = shielded(f); f.hp -= sd ? d * .08 : d; f.hit = .12; fx.puff(p, sd ? '#6fc0ff' : '#ffb060', 6, 24, 1.3, .3); sfx.hit(); G.hitm = 1; if (sd) { f.m.bub.material.uniforms.k.value = 3; if (!S.tips.gen) { S.tips.gen = 1; emit('say', 'Brúixola', 'L’escut ho para tot. Rebenta-li primer els dos generadors blaus.'); } } if (f.hp <= 0) kill(f); }
 function genDown(f, g) { g.g.visible = false; fx.boom(g.p, 1.2); const n = f.gen.filter(g => g.hp > 0).length; emit('toast', n ? 'Un generador menys' : 'Escut a terra. Ara!'); if (!n) sfx.ok(); }
 function kill(f) {
-  if (!foes.includes(f)) return; foes.splice(foes.indexOf(f), 1); scene.remove(f.m); fx.boom(f.p, f.t === 'voraç' ? 4.5 : f.big ? 2.4 : 1.1); const c = f.c.cr + (f.big ? 0 : S.frag.length * 20); S.cr += c; S.st.kills++; S.rep++; if (f.t === 'cuirassat' || f.t === 'alfa') S.st.heavy++; emit('kill', f.t); emit('toast', `${f.n} fora de combat · +${c} cr`);
+  if (!foes.includes(f)) return; foes.splice(foes.indexOf(f), 1); scene.remove(f.m); fx.boom(f.p, f.t === 'voraç' ? 4.5 : f.big ? 2.4 : 1.1); f.dead = 1; if (f.t === 'dron') { emit('kill', 'dron'); sfx.ok(); G.combat = 0; return; } const c = Math.round((f.c.cr + (f.big ? 0 : S.frag.length * 20)) * dif().cr); S.cr += c; S.st.kills++; S.rep++; if (f.t === 'cuirassat' || f.t === 'alfa') S.st.heavy++; emit('kill', f.t); emit('toast', `${f.n} fora de combat · +${c} cr`);
   if (S.mis < misMax() && Math.random() < (f.big ? 1 : .35)) { S.mis++; emit('toast', 'Has recuperat un míssil'); }
   if (f.t === 'voraç') { boss = null; S.st.boss++; shots.forEach(m => m.l = 0); emit('boss'); } if (!foes.length) { G.combat = 1.5; emit('clear'); save(); }
 }
@@ -126,7 +132,12 @@ function missiles(dt) {
 function foeTick(dt) {
   G.combat = Math.max(0, G.combat - dt);
   for (const f of foes) {
+    if (f.t === 'dron') { f.a = (f.a ?? 0) + dt; if (f.p.distanceTo(F.p) > 900) f.p.copy(ahead(320, 60)); f.vel = w.set(Math.cos(f.a * .9), Math.sin(f.a * 1.3) * .5, 0).applyQuaternion(cam.quaternion).multiplyScalar(22).clone(); f.p.addScaledVector(f.vel, dt); f.m.position.copy(f.p); f.m.rotation.y += dt; f.m.jets.forEach(j => j.visible = false); continue; }
     const d = f.p.distanceTo(F.p); f.tm -= dt; f.cd -= dt; const C = f.c; f.hit = Math.max(0, (f.hit || 0) - dt);
+    if (f.tgt) { // assetja una nau de pas fins que hi arribes
+      if (d < 620 || f.hit > 0) foes.forEach(o => o.tgt = null);
+      else { f.ph0 += dt * .8; v.copy(f.tgt.p).add(w.set(Math.cos(f.ph0) * 95, Math.sin(f.ph0 * 1.7) * 34, Math.sin(f.ph0) * 95)); w.copy(v).sub(f.p); f.vel = w.clone().clampLength(0, 130); f.p.addScaledVector(f.vel, dt); m4.lookAt(UP.clone().set(0, 0, 0), w.copy(f.tgt.p).sub(f.p), v.set(0, 1, 0)); q.setFromRotationMatrix(m4); f.q.rotateTowards(q, dt * 3); if (f.cd <= 0 && d < 2400) { f.cd = .5 + Math.random() * .8; fx.shoot(f.p.clone(), w.copy(f.tgt.p).sub(f.p).normalize().clone(), 400, true, 0, 1.8); } f.m.position.copy(f.p); f.m.quaternion.copy(f.q); if (d < 1500) G.combat = Math.max(G.combat, 2); continue; }
+    }
     if (d < 1500 && G.mode === 'space') G.combat = Math.max(G.combat, 2); else if (f.home && d > 1700) { v.copy(f.home).sub(f.p); if (v.length() < 200) f.d.set(Math.random() - .5, 0, Math.random() - .5); else f.d.copy(v); f.st = 2; }
     if (d < 1500 && f.st === 2) f.st = 0;
     if (f.st === 0) { f.d.copy(F.p).addScaledVector(F.vel, Math.min(1.2, d / 420)).sub(f.p); if (d < C.near) { f.st = 1; if (f.t === 'minador' && mines.length < 14) for (let i = 0; i < 3; i++) { const m = Mo.mine(), p = f.p.clone().add(w.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(60)); m.position.copy(p); scene.add(m); mines.push({ m, p, l: 25 }); } f.tm = 1.6 + Math.random() * 1.5; f.d.set(Math.random() - .5, (Math.random() - .5) * .7, Math.random() - .5).normalize().addScaledVector(v.copy(f.p).sub(F.p).normalize(), .5); } } else if (f.st === 1 && f.tm <= 0) f.st = 0;
@@ -147,18 +158,19 @@ function bossTick(f, d, dt) {
   if (G.mode !== 'space') return; f.sp -= dt; if (f.sp < 0 && d < 1300) { f.sp = s ? 9 : 6.5; for (const x of [-9, 9]) { const p = V(x, 3, -4).applyQuaternion(f.q).add(f.p); launch(p, V(x * .08, .35, -1).applyQuaternion(f.q), 1); } misTip(); }
   const q = f.hp / f.mx; if (f.ph < 2 && q < [.62, .3][f.ph]) { f.ph++; emit('say', 'Capità Voraç', f.ph === 1 ? 'Vespes! Mengeu-vos-el.' : 'No... Ningú no contesta aquell senyal. Ningú!'); for (let i = 0; i < 2 + f.ph; i++) spawnFoe(V(Math.random() * 80 - 40, 30, 60).applyQuaternion(f.q).add(f.p), { t: 'vespa' }); }
 }
+export function distress() { tr.help(ahead(1500, 300), s => Array.from({ length: 2 + (S.rep > 8) }, (_, i) => spawnFoe(w.copy(s.p).add(V(90 - i * 90, 20, 60)).clone(), { t: i ? mix(i) : 'pirata' }))); }
 function story(dt) {
   if (S.lair && !foes.includes(boss) && G.mode === 'space' && !G.drive && F.p.distanceTo(LAIR) < 1500) { spawnFoe(LAIR.clone(), { t: 'voraç', home: LAIR }); sfx.horn(); emit('say', 'Capità Voraç', 'Tu ets qui va recollint trossos de senyal? S’ha acabat.'); return; }
-  if (foes.length || G.drive || F.p.distanceTo(STA) < 900) return; amT -= dt;
-  if (S.frag.length && !S.tips.amb) { S.tips.amb = 1; amT = 14; } if (amT < 0 && S.st.lands) { amT = 170 + Math.random() * 140; ambush(1 + (S.rep > 4) + (S.frag.length > 1), ['Contacte hostil! Venen de cara.', 'Els Buits ens han seguit. Armes a punt.', 'Algú vol el que portem a la bodega.'][Math.random() * 3 | 0]); }
+  if (foes.length || G.drive || S.tut >= 0 || F.p.distanceTo(STA) < 900) return; amT -= dt;
+  if (S.frag.length && !S.tips.amb) { S.tips.amb = 1; amT = 14; } if (amT < 0 && S.st.lands) { amT = 130 + Math.random() * 120; if (Math.random() < .5) { distress(); return; } ambush(1 + (S.rep > 4) + (S.frag.length > 1), ['Contacte hostil! Venen de cara.', 'Els Buits ens han seguit. Armes a punt.', 'Algú vol el que portem a la bodega.'][Math.random() * 3 | 0]); }
   if (S.frag.length === 3 && !S.tips.guard && F.p.distanceTo(pl.orfe.position) < 1500) { S.tips.guard = 1; const good = S.trust >= 3; ambush(good ? 2 : 3, good ? 'Els Buits! Però n’hi ha pocs… l’Ixara els ha despistat.' : 'Els Buits ens esperaven. Algú els ha venut les coordenades. L’Ixara era l’única que ho sabia.'); if (!good) spawnFoe(ahead(900, 100), { big: 1 }); else S.hull = 100; }
 }
 export function near() { // què hi ha a mà per a la tecla d'ús
   if (G.drive) return null; if (F.p.distanceTo(STA) < 210) return { l: 'Acoblar-se a l’estació', f: () => emit('dock') };
   for (const b of bodies()) if (F.p.distanceTo(b.p) < b.r * 1.62 + 60) return { l: 'Entrar a ' + b.n, f: () => G.combat > 0 && foes.some(f => f.p.distanceTo(F.p) < 700) ? (emit('toast', 'Primer treu-te els pirates de sobre'), sfx.no()) : emit('land', b.id) };
-  const m = S.ms.find(m => m.t === 'paquet' && !m.ok); if (m && F.p.distanceTo(buoy.position) < 160) return { l: 'Entregar el paquet', f: () => emit('paquet', m) }; return null;
+  const m = S.ms.find(m => m.t === 'paquet' && !m.ok); if (m && F.p.distanceTo(buoy.position) < 160) return { l: 'Entregar el paquet', f: () => emit('paquet', m) }; return tr.near();
 }
 export function scans() { const a = PW.filter(o => !S.seen['w_' + o.id]).map(o => ({ id: 'w_' + o.id, n: o.n, p: o.p, max: 420, wreck: 1 })); for (const b of bodies()) if (!S.seen['p_' + b.id]) a.push({ id: 'p_' + b.id, n: b.n, p: b.p, max: 2600, planet: b.id, wide: 1 }); return a; }
-export function marks() { const a = []; const t = getT(); for (const x of targets()) { const d = F.p.distanceTo(x.p); a.push({ p: x.p, n: x.n, d, k: x.id === G.target ? 'tgt' : PLA[x.id] && S.frag.length < 3 && !PLA[x.id].hidden && !S.frag.includes(x.id) ? 'sig' : 'way', edge: x.id === G.target || x.id === 'boia', r: x.r }); } foes.forEach(f => a.push({ p: f.p, n: f.gen ? '' : f.n, d: f.p.distanceTo(F.p), k: 'foe', hp: f.hp / f.mx, edge: 1 })); shots.forEach(m => m.foe && a.push({ p: m.p, n: 'Míssil', d: m.p.distanceTo(F.p), k: 'foe mis', hp: 1, edge: 1 })); if (foes.includes(boss)) boss.gen.forEach(g => g.hp > 0 && a.push({ p: g.p, n: g.p.distanceTo(F.p) < 420 ? 'Generador' : '', k: 'foe gen', hp: g.hp / 150 })); if (lock.f && lock.t > 0) a.push({ p: lock.f.p, k: 'lock' + (lock.t >= 1 ? ' ok' : ''), hp: lock.t }); if (lead) a.push({ p: lead.p, k: 'lead' }); return a; }
+export function marks() { const a = []; const t = getT(); for (const x of targets()) { const d = F.p.distanceTo(x.p); a.push({ p: x.p, n: x.n, d, k: x.id === G.target ? 'tgt' : PLA[x.id] && S.frag.length < 3 && !PLA[x.id].hidden && !S.frag.includes(x.id) ? 'sig' : 'way', edge: x.id === G.target || x.id === 'boia', r: x.r }); } foes.forEach(f => a.push({ p: f.p, n: f.gen ? '' : f.n, d: f.p.distanceTo(F.p), k: 'foe', hp: f.hp / f.mx, edge: 1 })); shots.forEach(m => m.foe && a.push({ p: m.p, n: 'Míssil', d: m.p.distanceTo(F.p), k: 'foe mis', hp: 1, edge: 1 })); if (foes.includes(boss)) boss.gen.forEach(g => g.hp > 0 && a.push({ p: g.p, n: g.p.distanceTo(F.p) < 420 ? 'Generador' : '', k: 'foe gen', hp: g.hp / 150 })); if (lock.f && lock.t > 0) a.push({ p: lock.f.p, k: 'lock' + (lock.t >= 1 ? ' ok' : ''), hp: lock.t }); if (lead) a.push({ p: lead.p, k: 'lead' }); a.push(...tr.marks()); return a; }
 export function titleCam(t) { const p = pl.verdaia.position, a = t * .012 + 2.42; cam.position.set(p.x + Math.cos(a) * 1050, p.y + 130, p.z + Math.sin(a) * 1050); cam.lookAt(p.x, p.y, p.z); const po = innerWidth < innerHeight; cam.rotateY(po ? 0 : .27); cam.rotateX(po ? .2 : 0); sh.visible = true; q.copy(cam.quaternion); sh.position.copy(cam.position).add(v.set(po ? 0 : 7.5, (po ? 3.6 : -1.4) + Math.sin(t * .7) * .25, -24).applyQuaternion(q)); sh.quaternion.copy(q).multiply(new T.Quaternion().setFromEuler(new T.Euler(.18, .75 + Math.sin(t * .2) * .08, -.28 + Math.sin(t * .5) * .04))); sh.jets.forEach(j => j.scale.z = .8 + Math.random() * .1); F.p.copy(cam.position); F.v = 20; }
 export function endCam(t, k) { sh.visible = true; F.p.set(3400, 1700, -8000); const g = v.copy(gal.position).sub(F.p).normalize(); sh.position.copy(F.p); sh.lookAt(w.copy(F.p).addScaledVector(g, -10)); cam.position.copy(F.p).addScaledVector(g, -26 - t * .5).add(w.set(4, 2, 0)); cam.lookAt(gal.position); if (k === 'respondre') setGal(sstep(3, 11, t)); }

@@ -22,6 +22,8 @@ npm run build
 - `cave.js`: coves dels planetes
 - `race.js`: curses d'anelles
 - `story.js`: capítols, personatges i pintures de la nau
+- `guide.js`: inici guiat, pas a pas
+- `traffic.js`: naus de pas, comerç i rescats
 - `missions.js`: feines generades per regles
 - `data.js`: planetes, espècies, minerals i textos
 - `audio.js`, `input.js`, `post.js`, `fx.js`, `state.js`, `util.js`: so, controls, efectes i partida guardada

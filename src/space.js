@@ -5,7 +5,7 @@ import * as Mo from './models.js';
 import { S, G, emit, give, save } from './state.js';
 import { I, held, hit, key } from './input.js';
 import { sfx, motif } from './audio.js';
-import { makeFx, cam, F, flight, shipPose, chase, face, segHit, dust, fov } from './fx.js';
+import { loot, makeFx, cam, F, flight, shipPose, chase, face, segHit, dust, fov } from './fx.js';
 export const scene = new T.Scene(); export const STA = V(4750, 170, 2350); const FIELD = V(1500, 0, 3300);
 export const PW = [{ id: 'mestral', n: 'Nau abandonada', p: V(900, 260, 5600) }, { id: 'gavina', n: 'Nau abandonada', p: V(-5100, -180, 1300) }, { id: 'xaloc', n: 'Nau abandonada', p: V(4600, 500, -4200) }];
 let fx, sh, sky, st, du, sta, sun, sunL, amb, asts = [], astM = [], foes = [], gal, cool = 0, side = 1, noHit = 9, lead = null, amT = 100, buoy, belt = 0; export const pl = {};
@@ -77,7 +77,7 @@ function guns(dt) {
 function bolt(b, p0) {
   if (b.foe) { if (G.mode === 'space' && segHit(p0, b.p, F.p, 4.2)) { damage(b.dmg); fx.puff(b.p, '#8ff0ff', 8, 20, 1.4, .3); return true; } return false; }
   for (const f of foes) if (segHit(p0, b.p, f.p, f.r)) { f.hp -= b.dmg; f.hit = .12; fx.puff(b.p, '#ffb060', 6, 24, 1.3, .3); sfx.hit(); G.hitm = 1; if (f.hp <= 0) kill(f); return true; }
-  if (b.p.distanceToSquared(FIELD) < 1.7e6) for (const a of asts) if (a.on && segHit(p0, b.p, a.p, a.s * .95)) { a.hp -= b.dmg; fx.puff(b.p, '#ffd0a0', 5, 16, 1.4, .4); G.hitm = 1; if (a.hp <= 0) { a.on = false; fx.boom(a.p, a.s / 22); const n = give(Math.random() < .35 ? 'cristall' : 'ferrita', 2 + a.s / 9 | 0); emit('mined'); emit('toast', n ? `+${n} minerals a la bodega` : 'Bodega plena'); if (n) sfx.pick(); setTimeout(() => { a.on = true; a.hp = 20 + a.s * 2; }, 180000); } return true; }
+  if (b.p.distanceToSquared(FIELD) < 1.7e6) for (const a of asts) if (a.on && segHit(p0, b.p, a.p, a.s * .95)) { a.hp -= b.dmg; fx.puff(b.p, '#ffd0a0', 5, 16, 1.4, .4); G.hitm = 1; if (a.hp <= 0) { a.on = false; fx.boom(a.p, a.s / 22); const n = give(Math.random() < .35 ? 'cristall' : 'ferrita', 2 + a.s / 9 | 0); if (n) loot(scene, a.p, '#ffd0a0', n + 2, 1.1); emit('mined'); emit('toast', n ? `+${n} minerals a la bodega` : 'Bodega plena'); if (n) sfx.pick(); setTimeout(() => { a.on = true; a.hp = 20 + a.s * 2; }, 180000); } return true; }
   return false;
 }
 function kill(f) { foes.splice(foes.indexOf(f), 1); scene.remove(f.m); fx.boom(f.p, f.big ? 3 : 1.1); const c = f.big ? 400 : 55 + S.frag.length * 20; S.cr += c; S.st.kills++; S.rep++; emit('kill'); emit('toast', `${f.n} fora de combat · +${c} cr`); if (!foes.length) { G.combat = 1.5; emit('clear'); save(); } }

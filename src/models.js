@@ -22,7 +22,8 @@ export function ship() {
     P(at(box(.5, .05, .9), 1.05, .62, 1.3, 0, 0, -.6), K)];
   g.push(...w, ...w.map(mir)); const gr = [P(at(box(.1, .7, .16), 1.2, -1, 1.6, 0, 0, .3), D), P(at(box(.5, .08, .7), 1.32, -1.36, 1.6), D)];
   const o = new T.Group(), m = mesh(merge(g), M.hull); o.add(m); o.jets = []; o.gear = mesh(merge([...gr, ...gr.map(mir), P(at(box(.1, .6, .14), 0, -1, -2.4), D), P(at(box(.5, .08, .7), 0, -1.32, -2.4), D)]), M.hull); o.gear.visible = false; o.add(o.gear); o.can = new T.Group(); o.can.position.set(0, .82, .8); const cg = new T.SphereGeometry(1, 28, 18); cg.applyMatrix4(new T.Matrix4().makeScale(.6, .52, 1.95)); const cm = new T.Mesh(cg, glass); cm.position.set(0, -.16, -1.72); o.can.add(cm, mesh(P(at(tor(.565, .035, 6, 24, Math.PI), 0, -.16, -1.5, 0, 0, 0, 1, .92), C), M.hull)); o.add(o.can);
-  for (const x of [-2.1, 2.1]) { const j = jet('#7fdcff', .4, 5); j.position.set(x, -.12, 4.3); o.add(j); o.jets.push(j); const s = spr(GT, '#8fe4ff', 3.2, .75); s.position.set(x, -.12, 4.7); o.add(s); (o.gl ??= []).push(s); }
+  for (const x of [-2.1, 2.1]) { const j = jet('#7fdcfe', .46, 5); j.position.set(x, -.12, 4.3); o.add(j); o.jets.push(j); const s = spr(GT, '#8fe4ff', 3.2, .75); s.position.set(x, -.12, 4.7); o.add(s); (o.gl ??= []).push(s); }
+  for (const x of [-5.3, 5.3]) { const j = jet('#ffd9c0', .07, 6); j.position.set(x, -.36, 3.2); o.add(j); o.jets.push(j); }
   return o;
 }
 const jm = {}; export function jet(c, r, l) {

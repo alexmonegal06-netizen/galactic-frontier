@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { post, postSize } from './post.js';
+import { post, postSize, warp } from './post.js';
 import { S, G, had, save, on, emit, load } from './state.js';
 import { PLA, FRAG, LORE, SPE, SIG } from './data.js';
 import { clamp, clock, V, sstep } from './util.js';
@@ -56,7 +56,7 @@ export function step(dt) {
     else if (G.menu === 'dock') { const t = G.time * .05; cam.position.copy(SP.STA).add(v.set(Math.cos(t) * 190, 60, Math.sin(t) * 190)); cam.lookAt(SP.STA); if (innerWidth > 900) cam.rotateY(-.72); const g = G.mode; G.mode = 'end'; SP.tick(dt); G.mode = g; }
     else if (G.planet && SU.world()) { if (G.mode !== 'dead') SU.tick(dt); } else { if (G.jump && G.mode === 'space') { G.jump = 0; I.jq = 1; } SP.tick(dt); }
   }
-  cam.updateMatrixWorld(); const eng = G.menu || m === 'title' || m === 'end' ? 0 : m === 'foot' || SU.world()?.land === 2 ? 0 : .15 + F.thr * .3 + F.boost * .4 + (G.drive || 0) * .5; A.audioTick(eng, SU.world() && !G.menu ? .3 + SU.world().storm * 1.6 + (G.mode === 'fly' ? F.v / 160 : 0) : 0); html.classList.toggle('inmenu', !!G.menu); G.mist = G.target === 'orfe';
+  cam.updateMatrixWorld(); const eng = G.menu || m === 'title' || m === 'end' ? 0 : m === 'foot' || SU.world()?.land === 2 ? 0 : .15 + F.thr * .3 + F.boost * .75 + (G.drive || 0) * .5; A.audioTick(eng, SU.world() && !G.menu ? .3 + SU.world().storm * 1.6 + (G.mode === 'fly' ? F.v / 160 : 0) : 0); html.classList.toggle('inmenu', !!G.menu); G.mist = G.target === 'orfe';
   if (['space', 'fly', 'foot'].includes(G.mode)) { const W = G.planet ? SU : SP, np = G.menu ? null : W.near(), s = G.menu ? null : scanTick(dt, held('scan') ? W.scans() : []); let q = null; const g = G.planet ? SU.goal() : S.frag.length < 3 ? SP.bodies().filter(b => !S.frag.includes(b.id) && !PLA[b.id].hidden).sort((a, b) => a.p.distanceTo(F.p) - b.p.distanceTo(F.p))[0]?.p : !S.end ? v.set(...PLA.orfe.pos).clone() : null; if (g) { v.copy(g).sub(cam.position); const l = v.length(); if (G.mode !== 'space') v.y = 0; const d = w.set(0, 0, -1).applyQuaternion(cam.quaternion); if (G.mode !== 'space') { d.y = 0; d.normalize(); } q = clamp(((v.normalize().dot(d) + 1) / 2) ** 6 * .9 + (l < 30 ? .1 : 0), 0, 1); if (G.mode === 'foot' && !G.menu && (pingT -= dt) < 0) { pingT = 1.7 - q * 1.1; A.sfx.ping(q); } }
     U.hud(dt, { marks: G.menu ? [] : W.marks(), prompt: np, scan: s, sig: q, obj: obj(), jet: SU.P.jet / [1.7, 2.2, 2.8, 3.6][S.up.vestit] }); html.classList.toggle('foot', G.mode === 'foot'); if (np && hit('use')) np.f(); }
   else if (G.mode === 'end' || G.mode === 'trans') U.hud(dt, { marks: [], prompt: null, scan: null, sig: null, obj: '', jet: 0 });
@@ -65,11 +65,11 @@ export function step(dt) {
 // La foto es fa amb una càmera pròpia, a prop de l'espècie i a la mateixa línia de visió.
 const pp = V(), pq = cam.quaternion.clone();
 function shoot() {
-  const hid = [7, 8].map(i => SU.scene.children[i]), was = hid.map(o => o.visible); hid.forEach(o => o.visible = false); pp.copy(cam.position); pq.copy(cam.quaternion);
+  warp(0, 0, 1);  const hid = [7, 8].map(i => SU.scene.children[i]), was = hid.map(o => o.visible); hid.forEach(o => o.visible = false); pp.copy(cam.position); pq.copy(cam.quaternion);
   const b = snap, d = Math.max(b.sz || 3, 1) * 1.15 / Math.tan(cam.fov * Math.PI / 360); v.copy(pp).sub(b.p); const l = v.length(); v.y = clamp(v.y, l * -.1, l * .35); v.setLength(Math.min(l, d)).add(b.p); v.y = Math.max(v.y, SU.ground(v.x, v.z, v.y + 1) + .7); cam.position.copy(v); cam.lookAt(b.p); cam.updateMatrixWorld();
   if (G.q > 0) post(R, SU.scene, cam, .2); else R.render(SU.scene, cam); photo(b); cam.position.copy(pp); cam.quaternion.copy(pq); cam.updateMatrixWorld(); hid.forEach((o, i) => o.visible = was[i]); snap = null;
 }
-function render() { if (snap && G.planet && SU.world()) shoot(); const s = G.planet && SU.world() ? SU.scene : SP.scene; if (G.q > 0) post(R, s, cam, G.planet ? .2 : .34); else R.render(s, cam); snap = null; }
+function render() { if (snap && G.planet && SU.world()) shoot(); const s = G.planet && SU.world() ? SU.scene : SP.scene, fl = (G.mode === 'space' || G.mode === 'fly') && !G.menu && SU.world()?.land !== 2; warp(fl ? Math.min(1.2, F.boost + (G.drive || 0) + (F.kick || 0) * .3) : 0, G.time, innerWidth / innerHeight); if (G.q > 0) post(R, s, cam, G.planet ? .2 : .34); else R.render(s, cam); snap = null; }
 function loop(t) { requestAnimationFrame(loop); const r = (t - lastT) / 1000; lastT = t; if (G.manual) return; adapt(r); step(clamp(r, .001, .05)); render(); }
 addEventListener('visibilitychange', () => { if (document.hidden) save(); }); addEventListener('pagehide', save);
 window.GF = { postSize, G, S, F, SP, SU, U, A, emit, step, render, P: SU.P, R, cam, run(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt); render(); } };

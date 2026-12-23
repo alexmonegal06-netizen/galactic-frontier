@@ -49,11 +49,18 @@ export function flight(dt, o) {
   F.yaw += F.wy * dt; F.pit = clamp(F.pit + F.wp * dt, -1.4, 1.4); F.bank = damp(F.bank, F.wy * .62, 5, dt);
   F.q.setFromEuler(e1.set(F.pit, F.yaw, 0)); F.fwd.set(0, 0, -1).applyQuaternion(F.q); F.vel.copy(F.fwd).multiplyScalar(F.v); F.p.addScaledVector(F.vel, dt);
 }
-export function shipPose(o, dt) { o.position.copy(F.p); o.quaternion.setFromEuler(e1.set(F.pit + F.wp * .1, F.yaw + F.wy * .08, F.bank)); const k = .25 + F.thr * .6 + F.boost * 1.3 + (G.drive ? 2.2 : 0) + Math.random() * .08; o.jets.forEach(j => j.scale.set(.8 + k * .2, .8 + k * .2, k)); o.gl.forEach(j => j.scale.setScalar(2 + Math.min(k, 2) * 1.6)); o.visible = !G.first; }
+const JC = [new T.Color('#5fc8ff'), new T.Color('#ff7a3c').multiplyScalar(2.6)];
+export function shipPose(o, dt) {
+  o.position.copy(F.p); o.quaternion.setFromEuler(e1.set(F.pit + F.wp * .1, F.yaw + F.wy * .08, F.bank));
+  // Encesa del turbo: cop de càmera, so i flamarada. Es rearma quan el deixes anar.
+  const b = Math.max(F.boost, Math.min(1, G.drive || 0)); if (b > .12 && !F.lit) { F.lit = 1; F.kick = 1; G.shake = Math.max(G.shake, .55); sfx.turbo(); } else if (b < .06) F.lit = 0; F.kick = damp(F.kick || 0, 0, 3.2, dt);
+  const fl = Math.random() * .1, k = .08 + F.thr * .72 + b * 1.7 + (G.drive || 0) * .8 + F.kick * .9 + fl, w = .55 + F.thr * .4 + b * .75 + F.kick * .3; o.jets[0].material.uniforms.c.value.lerpColors(JC[0], JC[1], b); o.jets.forEach((j, i) => i < 2 ? j.scale.set(w, w, k) : j.scale.set(1, 1, Math.max(.001, b * 1.5 + F.kick * .5)));
+  o.gl.forEach(j => { j.scale.setScalar(.9 + F.thr * 2 + b * 1.9 + F.kick * 3 + fl * 2); j.material.color.lerpColors(JC[0], JC[1], b * .85); }); o.visible = !G.first;
+}
 export function chase(dt, dist = 17, high = 4.9) {
   F.cy = damp(F.cy, F.yaw, G.first ? 60 : 6.5, dt); F.cp = damp(F.cp, F.pit, G.first ? 60 : 6.5, dt); q1.setFromEuler(e1.set(F.cp, F.cy, F.bank * (G.first ? .5 : .18)));
-  const b = F.boost + (G.drive || 0) * 1.6; if (G.first) cam.position.copy(F.p).add(v1.set(0, 1.05, -2.2).applyQuaternion(q1)); else cam.position.copy(F.p).add(v1.set(0, high, dist + b * 3).applyQuaternion(q1));
-  cam.quaternion.copy(q1); if (!G.first) cam.rotateX(-.09); fov(62 + b * 13, dt); shake(dt);
+  const b = F.boost + (G.drive || 0) * 1.6; if (G.first) cam.position.copy(F.p).add(v1.set(0, 1.05, -2.2).applyQuaternion(q1)); else cam.position.copy(F.p).add(v1.set(0, high, dist - 1.5 + F.thr * 2 + b * .8 + (F.kick || 0) * 3).applyQuaternion(q1));
+  cam.quaternion.copy(q1); if (!G.first) cam.rotateX(-.09); fov(58 + F.thr * 6 + b * 17 + (F.kick || 0) * 6, dt); if (b > .3) G.shake = Math.max(G.shake, Math.min(b, 1) * .2); shake(dt);
 }
 export function fov(f, dt) { const n = damp(cam.fov, f + (cam.aspect < 1 ? 14 : 0), 4, dt); if (Math.abs(n - cam.fov) > .01) { cam.fov = n; cam.updateProjectionMatrix(); } }
 export function shake(dt) { G.shake = Math.max(0, G.shake - dt * 1.3); const k = G.shake ** 2 * .05, t = G.time * 38; if (k > 1e-5) { cam.rotateX(Math.sin(t) * k); cam.rotateY(Math.sin(t * 1.3 + 2) * k); cam.rotateZ(Math.sin(t * .9 + 4) * k); } }

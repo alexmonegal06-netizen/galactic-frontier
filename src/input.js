@@ -11,14 +11,15 @@ const TN = { use: 'la mà', scan: 'l’escàner', fire: 'el raig', jump: 'la mot
 export const key = (a, code = S.bind[a]) => G.touch && code === S.bind[a] ? TN[a] || a : NM[code] || code.replace(/^Key|^Digit/, '');
 const play = () => ['space', 'fly', 'foot'].includes(G.mode) && !G.menu;
 export function initInput(cv, ui) {
-  addEventListener('keydown', e => { if (I.rebind) { e.preventDefault(); if (e.code !== 'Escape') S.bind[I.rebind.a] = e.code; const f = I.rebind.f; I.rebind = null; f(); return; }
-    if (e.target.matches?.('input')) return; if (['Tab', 'Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && (play() || e.code === 'Tab')) e.preventDefault(); if (!e.repeat) press(e.code); });
+  addEventListener('keydown', e => { if (I.rebind) { e.preventDefault(); if (e.code !== 'Escape') { const o = Object.keys(S.bind).find(k => S.bind[k] === e.code); if (o) S.bind[o] = S.bind[I.rebind.a]; S.bind[I.rebind.a] = e.code; } const f = I.rebind.f; I.rebind = null; f(); return; }
+    if (e.target.matches?.('input')) return; if (['Tab', 'Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && (play() || e.code === 'Tab')) e.preventDefault(); if (e.code === 'Escape' && !e.repeat) { G.onEsc?.(); return; } if (!e.repeat) press(e.code); });
   addEventListener('keyup', e => down.delete(e.code)); addEventListener('blur', clear); addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { if (!G.touch) { G.touch = true; document.documentElement.classList.add('touch'); } } });
-  cv.addEventListener('mousedown', e => { if (G.touch || !play()) return; if (document.pointerLockElement !== cv && !G.noLock) { try { cv.requestPointerLock()?.catch?.(() => G.noLock = true); } catch { G.noLock = true; } if (!G.noLock) return; } press('Mouse' + e.button); });
+  cv.addEventListener('mousedown', e => { if (G.touch || !play()) return; if (document.pointerLockElement !== cv && !G.noLock) { try { cv.requestPointerLock()?.catch?.(() => { }); } catch { G.noLock = true; } if (!G.noLock) return; } press('Mouse' + e.button); });
   addEventListener('mouseup', e => down.delete('Mouse' + e.button));
-  document.addEventListener('pointerlockerror', () => G.noLock = true);
-  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== cv && play()) G.onUnlock?.(); });
+  // El navegador rebutja la captura uns instants després d'Esc: només es dona per impossible si no ha funcionat mai.
+  let ever = false, fails = 0; document.addEventListener('pointerlockerror', () => { if (!ever && ++fails > 2) G.noLock = true; });
+  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement === cv) ever = true; if (document.pointerLockElement !== cv && play()) G.onUnlock?.(); });
   addEventListener('mousemove', e => { if (G.touch || !play() || !(document.pointerLockElement === cv || G.noLock)) return; I.dx += clamp(e.movementX, -150, 150); I.dy += clamp(e.movementY, -150, 150); });
   // tàctil
   const st = ui.querySelector('#stick'), kn = st.firstElementChild; let sid = null, ox = 0, oy = 0, lid = null, lx = 0, ly = 0;

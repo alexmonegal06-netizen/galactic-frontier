@@ -62,7 +62,14 @@ export function step(dt) {
   else if (G.mode === 'end' || G.mode === 'trans') U.hud(dt, { marks: [], prompt: null, scan: null, sig: null, obj: '', jet: 0 });
   endFrame();
 }
-function render() { if (snap && G.mode === 'foot') SU.scene.children[7].visible = false; const s = G.planet && SU.world() ? SU.scene : SP.scene; if (G.q > 0) post(R, s, cam, G.planet ? .2 : .34); else R.render(s, cam); if (snap) { photo(snap); snap = null; } }
+// La foto es fa amb una càmera pròpia, a prop de l'espècie i a la mateixa línia de visió.
+const pp = V(), pq = cam.quaternion.clone();
+function shoot() {
+  const hid = [7, 8].map(i => SU.scene.children[i]), was = hid.map(o => o.visible); hid.forEach(o => o.visible = false); pp.copy(cam.position); pq.copy(cam.quaternion);
+  const b = snap, d = Math.max(b.sz || 3, 1) * 1.15 / Math.tan(cam.fov * Math.PI / 360); v.copy(pp).sub(b.p); const l = v.length(); v.y = clamp(v.y, l * -.1, l * .35); v.setLength(Math.min(l, d)).add(b.p); v.y = Math.max(v.y, SU.ground(v.x, v.z, v.y + 1) + .7); cam.position.copy(v); cam.lookAt(b.p); cam.updateMatrixWorld();
+  if (G.q > 0) post(R, SU.scene, cam, .2); else R.render(SU.scene, cam); photo(b); cam.position.copy(pp); cam.quaternion.copy(pq); cam.updateMatrixWorld(); hid.forEach((o, i) => o.visible = was[i]); snap = null;
+}
+function render() { if (snap && G.planet && SU.world()) shoot(); const s = G.planet && SU.world() ? SU.scene : SP.scene; if (G.q > 0) post(R, s, cam, G.planet ? .2 : .34); else R.render(s, cam); snap = null; }
 function loop(t) { requestAnimationFrame(loop); const r = (t - lastT) / 1000; lastT = t; if (G.manual) return; adapt(r); step(clamp(r, .001, .05)); render(); }
 addEventListener('visibilitychange', () => { if (document.hidden) save(); }); addEventListener('pagehide', save);
 window.GF = { postSize, G, S, F, SP, SU, U, A, emit, step, render, P: SU.P, R, cam, run(n, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt); render(); } };

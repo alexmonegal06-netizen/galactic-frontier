@@ -1,5 +1,7 @@
 # Galactic Frontier
 
+**Juga-hi:** https://alexmonegal06-netizen.github.io/galactic-frontier/
+
 Joc d'exploració espacial en 3D, en català, per a PC i mòbil. Segueixes el senyal d'una galàxia que ja no existeix.
 
 ## Jugar

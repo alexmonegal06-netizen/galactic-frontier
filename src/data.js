@@ -17,7 +17,7 @@ export const PLA = {
   cendra: { n: 'Cendra', d: 'Volcans i rius de lava. La calor gasta el vestit.', pos: [-2600, -150, 4300], r: 340, grav: 18, min: 'piroxe', haz: 'calor',
     sp: { type: 1, a: '#1a1216', b: '#3a2a2c', c: '#6b4a42', d: '#ff6a1f', atm: '#ff8a5a', cloud: .3, freq: 2.6 },
     sky: { top: '#34182a', hor: '#e0653a', low: '#ff8a3a', sun: '#ffd0a0', moon: '#7a4a4a' }, fog: 1300, water: { y: 0, k: 1, a: '#ff4a10', b: '#ffd060' },
-    ground: ['#5a3a34', '#3a2c30', '#2b2228', '#4d3c42'], far: '#352a2f', grass: null },
+    ground: ['#80503f', '#5c434a', '#46363f', '#6e545a'], far: '#352a2f', grass: null },
   nivia: { n: 'Nívia', d: 'Gel, tempestes i un fred que cala.', pos: [-6800, 300, -3800], r: 460, grav: 12, min: 'criogel', haz: 'fred', ring: 1,
     sp: { type: 2, a: '#5fa3cc', b: '#dcecf6', c: '#ffffff', d: '#8396b8', atm: '#c8e6ff', cloud: .45, freq: 1.9 },
     sky: { top: '#3f78c4', hor: '#e6eef6', low: '#ffb9b0', sun: '#ffffff', moon: '#eaf2ff' }, fog: 1100, water: { y: 0, k: 2, a: '#6fb7dc', b: '#d8f2ff' },

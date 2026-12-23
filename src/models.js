@@ -6,21 +6,22 @@ export const M = { hull: mat({ metalness: .3, roughness: .5 }), org: mat(), rock
 const mesh = (g, m, sh = true) => { const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = sh; return o; };
 export const spr = (tex, col, s, op = 1) => { const o = new T.Sprite(new T.SpriteMaterial({ map: tex, color: col, transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, fog: false })); o.scale.setScalar(s); return o; };
 export const GT = glowTex();
+export const glass = new T.MeshStandardMaterial({ color: '#1d3a48', roughness: .06, metalness: .92, envMapIntensity: 1.5 });
 
 // La nau: l'Esparver. Os, corall i cristall fosc.
 export function ship() {
   const B = '#e9e0d0', D = '#3a3642', C = '#f0614a', K = '#77707c', g = [];
   g.push(P(loft([[-5.6, .12, .1, -.12], [-4.6, .5, .3, -.08], [-2.6, .95, .62, 0], [0, 1.25, .85, .05], [2.2, 1.2, .8, .08], [3.6, .85, .6, .1]], 14), B, 0));
   g.push(P(loft([[-4.2, .3, .16, -.32], [-1, .95, .3, -.62], [2, 1.05, .34, -.6], [3.4, .6, .26, -.4]], 10), D));
-  g.push(P(loft([[-3.1, .1, .08, .42], [-2.3, .48, .34, .56], [-1, .62, .5, .72], [.3, .5, .4, .8], [1, .16, .12, .78]], 12, 2), '#142a38', .12));
+  g.push(P(loft([[-2.9, .1, .05, .42], [-2.2, .46, .14, .5], [-1, .6, .16, .6], [.3, .5, .16, .66], [1.1, .3, .22, .72]], 12, 2), D), P(at(box(.44, .5, .16), 0, .72, .05, -.2), '#8a4a3c'));
   g.push(P(at(box(.34, .05, 2.6), 0, .92, 2), C), P(at(box(.9, .06, .5), 0, .36, -3.9, -.12), C));
   g.push(P(at(plate([[.6, .9], [2.3, 2.7], [2.45, 3.7], [.6, 3.5]], .12), 0, 0, 0, 0, 0, Math.PI / 2), B), P(at(plate([[1.95, 2.33], [2.32, 2.7], [2.48, 3.72], [2, 3.65]], .16), 0, 0, 0, 0, 0, Math.PI / 2), C));
   const w = [P(at(plate([[.8, -1.4], [2, -.9], [5.2, 2.2], [5.3, 3.2], [3.6, 2.6], [.9, 2.7]], .16), 0, 0, 0, 0, 0, -.07), B), P(at(plate([[3.95, 1], [5.25, 2.3], [5.35, 3.2], [4.4, 2.86]], .2), 0, .01, 0, 0, 0, -.07), C),
     P(at(loft([[-1.1, .3, .3, 0], [-.4, .52, .5, 0], [2.6, .56, .54, 0], [3.5, .42, .42, 0]], 12, 2.2), 2.1, -.12, .8), K), P(at(loft([[-1.16, .2, .2, 0], [-1.05, .24, .24, 0]], 12, 2), 2.1, -.12, .8), '#0c0a10'), P(at(tor(.44, .09, 6, 16), 2.1, -.12, 4.26), D), P(at(cyl(.36, .36, .06, 16), 2.1, -.12, 4.24, Math.PI / 2), '#8fe8ff', 3.2),
-    P(at(cyl(.07, .09, 2.6, 8), 4.1, -.32, .5, Math.PI / 2), D), P(at(cyl(.1, .1, .4, 8), 4.1, -.32, -.7, Math.PI / 2), C), P(at(box(.05, .05, 1.1), 5.36, -.38, 2.7), '#ff5a48', 2),
+    P(at(cyl(.07, .09, 2.6, 8), 4.1, -.34, 1.2, Math.PI / 2), D), P(at(cyl(.1, .1, .4, 8), 4.1, -.34, 0, Math.PI / 2), C), P(at(box(.09, .2, .8), 4.1, -.24, 1.9), K), P(at(box(.05, .05, 1.1), 5.36, -.38, 2.7), '#ff5a48', 2),
     P(at(box(.5, .05, .9), 1.05, .62, 1.3, 0, 0, -.6), K)];
   g.push(...w, ...w.map(mir)); const gr = [P(at(box(.1, .7, .16), 1.2, -1, 1.6, 0, 0, .3), D), P(at(box(.5, .08, .7), 1.32, -1.36, 1.6), D)];
-  const o = new T.Group(), m = mesh(merge(g), M.hull); o.add(m); o.jets = []; o.gear = mesh(merge([...gr, ...gr.map(mir), P(at(box(.1, .6, .14), 0, -1, -2.4), D), P(at(box(.5, .08, .7), 0, -1.32, -2.4), D)]), M.hull); o.gear.visible = false; o.add(o.gear);
+  const o = new T.Group(), m = mesh(merge(g), M.hull); o.add(m); o.jets = []; o.gear = mesh(merge([...gr, ...gr.map(mir), P(at(box(.1, .6, .14), 0, -1, -2.4), D), P(at(box(.5, .08, .7), 0, -1.32, -2.4), D)]), M.hull); o.gear.visible = false; o.add(o.gear); o.can = new T.Group(); o.can.position.set(0, .82, .8); const cg = new T.SphereGeometry(1, 28, 18); cg.applyMatrix4(new T.Matrix4().makeScale(.6, .52, 1.95)); const cm = new T.Mesh(cg, glass); cm.position.set(0, -.16, -1.72); o.can.add(cm, mesh(P(at(tor(.565, .035, 6, 24, Math.PI), 0, -.16, -1.5, 0, 0, 0, 1, .92), C), M.hull)); o.add(o.can);
   for (const x of [-2.1, 2.1]) { const j = jet('#7fdcff', .4, 5); j.position.set(x, -.12, 4.3); o.add(j); o.jets.push(j); const s = spr(GT, '#8fe4ff', 3.2, .75); s.position.set(x, -.12, 4.7); o.add(s); (o.gl ??= []).push(s); }
   return o;
 }
@@ -46,17 +47,6 @@ export function station() {
 export function rockGeo(s) { return P(rough(rough(ico(1, 2), .5, s), .12, s + 9), '#8a7a78', 0, '#a89890'); }
 export function wreck() { const g = [], D = '#5a5258', B = '#a89e92'; g.push(P(at(loft([[-8, 1.5, 1, 0], [-3, 3, 2, 0], [4, 3, 2.2, 0], [5, 1.4, 1.2, .4]], 10), 0, 0, 0), B), P(at(loft([[6, 1.2, 1, .2], [8, 2.6, 2, 0], [14, 2, 1.6, 0]], 9), 3, -1, 0, .1, .3, .5), D), P(at(plate([[2, -1], [9, 2], [9, 4], [2, 4]], .4), 0, 0, 0, 0, 0, .3), D), P(at(box(.6, .3, 4), -2.9, .6, 0), '#ff6a50', .8)); return mesh(merge(g), M.hull); }
 
-export function astronaut() {
-  const W = '#f0e8da', O = '#f0614a', D = '#3d3946', o = new T.Group(), part = (g, x, y, z) => { const m = mesh(merge(g), M.org); m.position.set(x, y, z); o.body.add(m); return m; };
-  o.body = new T.Group(); o.add(o.body); const cap = (r, l) => new T.CapsuleGeometry(r, l, 4, 10);
-  part([P(at(cap(.27, .34), 0, 1.12, 0, 0, 0, 0, 1, 1, .8), W), P(at(box(.36, .2, .1), 0, 1.22, -.2), D), P(at(box(.08, .06, .04), -.09, 1.24, -.26), SIG, 2), P(at(cyl(.24, .26, .1, 12), 0, .84, 0), O), P(at(box(.46, .62, .24), 0, 1.2, .3), O), P(at(cyl(.09, .11, .3, 10), -.14, .84, .32), D), P(at(cyl(.09, .11, .3, 10), .14, .84, .32), D), P(at(cyl(.012, .012, .5, 4), .2, 1.7, .32), D)], 0, 0, 0);
-  part([P(sph(.27, 16, 12), W), P(at(sph(.22, 16, 10), 0, .01, -.1, 0, 0, 0, 1, .82, .95), '#182c40', .15), P(at(tor(.2, .035, 6, 16), 0, -.24, 0, Math.PI / 2), O), P(at(box(.05, .12, .12), .27, .02, 0), O), P(at(box(.05, .12, .12), -.27, .02, 0), O)], 0, 1.72, 0);
-  const leg = () => [P(at(cap(.105, .5), 0, -.36, 0), W), P(at(box(.2, .15, .34), 0, -.74, -.05), D), P(at(cyl(.13, .13, .08, 10), 0, -.4, 0), O)], arm = () => [P(at(cap(.085, .42), 0, -.28, 0), W), P(at(sph(.1), 0, -.58, 0), D), P(at(cyl(.1, .1, .06, 10), 0, -.14, 0), O)];
-  o.lL = part(leg(), -.14, .82, 0); o.lR = part(leg(), .14, .82, 0); o.aL = part(arm(), -.36, 1.4, 0); o.aR = part([...arm(), P(at(box(.09, .5, .12), 0, -.66, -.05), D), P(at(box(.05, .1, .05), 0, -.95, -.05), SIG, 2)], .36, 1.4, 0);
-  o.jets = [-.14, .14].map(x => { const j = jet('#7fdcff', .07, .8); j.rotation.x = Math.PI / 2; j.position.set(x, .7, .32); o.body.add(j); return j; });
-  return o;
-}
-
 // Flora
 const F = {
   pi: () => { const g = [P(at(cyl(.16, .5, 9, 7), 0, 4.5, 0), '#5a3850', 0, '#a8607a')]; for (let i = 0; i < 5; i++) g.push(P(at(rough(ico(2.5 - i * .32, 1), .35, i), Math.sin(i * 2.4) * .9, 6 + i * 1.25, Math.cos(i * 2.4) * .9, 0, i, 0, 1, .55), ['#a83a68', '#c04a72', '#d85a7c', '#e87888', '#f59a98'][i], .06)); for (let i = 0; i < 7; i++) { const a = i * .9; g.push(P(at(cyl(.02, .02, 1.4, 3), Math.cos(a) * 1.8, 4.9, Math.sin(a) * 1.8), '#5a3850'), P(at(sph(.2, 7, 5), Math.cos(a) * 1.8, 4.1, Math.sin(a) * 1.8), '#ffd89a', 1.7)); } return g; },
@@ -77,7 +67,7 @@ const fc = {}; export const floraGeo = k => fc[k] ??= merge(F[k]());
 const lc = {}; export const lodGeo = k => lc[k] ??= (() => { let g = floraGeo(k); if (g.index) g = g.toNonIndexed(); g.computeBoundingSphere(); const p = g.attributes.position, c = g.attributes.color, gl = g.attributes.glow, s = g.boundingSphere.radius * .13, P = [], C = [], L = [], seen = new Set(); const q = (i, a) => Math.round(p.array[i * 3 + a] / s);
   for (let i = 0; i < p.count; i += 3) { const k3 = [0, 1, 2].map(j => [q(i + j, 0), q(i + j, 1), q(i + j, 2)]), n = k3.map(a => a.join()); if (n[0] === n[1] || n[1] === n[2] || n[0] === n[2]) continue; const id = [...n].sort().join('|'); if (seen.has(id)) continue; seen.add(id); k3.forEach((a, j) => { P.push(a[0] * s, a[1] * s, a[2] * s); for (let b = 0; b < 3; b++) C.push(c.array[(i + j) * 3 + b]); if (gl) L.push(gl.array[i + j]); }); }
   const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(P, 3)); o.setAttribute('color', new T.Float32BufferAttribute(C, 3)); if (gl) o.setAttribute('glow', new T.Float32BufferAttribute(L, 1)); o.computeVertexNormals(); return o; })();
-export const grassGeo = (a, b) => merge([0, 1, 2, 3].map(i => { const s = new T.BufferGeometry(), t = i * 1.7, x = Math.cos(t) * .22, z = Math.sin(t) * .22, w = .07, h = .55 + i * .13; s.setAttribute('position', new T.Float32BufferAttribute([x - w * Math.cos(t), 0, z - w * Math.sin(t), x + w * Math.cos(t), 0, z + w * Math.sin(t), x + x * .7, h, z + z * .7], 3)); s.computeVertexNormals(); const g = P(s, a, .02, b); g.attributes.normal.array.forEach((_, j, r) => r[j] = j % 3 === 1 ? 1 : 0); return g; }));
+export const grassGeo = (a, b) => merge([0, 1, 2, 3, 4, 5].map(i => { const s = new T.BufferGeometry(), t = i * 1.7, x = Math.cos(t) * .22, z = Math.sin(t) * .22, w = .035, h = .26 + (i * 5 % 6) * .055; s.setAttribute('position', new T.Float32BufferAttribute([x - w * Math.cos(t), 0, z - w * Math.sin(t), x + w * Math.cos(t), 0, z + w * Math.sin(t), x + x * .7, h, z + z * .7], 3)); s.computeVertexNormals(); const g = P(s, a, .02, b); g.attributes.normal.array.forEach((_, j, r) => r[j] = j % 3 === 1 ? 1 : 0); return g; }));
 
 export function beast(k, o) {
   const g = new T.Group(), a = o.g || 0, m = (gs, x = 0, y = 0, z = 0) => { const q = mesh(merge(gs), M.org); q.position.set(x, y, z); g.add(q); return q; }; g.legs = []; g.kind = k;

@@ -8,12 +8,15 @@ export const endFrame = () => { edge.clear(); I.dx = I.dy = 0; };
 export const clear = () => { down.clear(); edge.clear(); I.mx = I.my = I.sx = I.sy = 0; };
 const NM = { Space: 'Espai', ShiftLeft: 'Maj', ShiftRight: 'Maj dreta', Mouse0: 'Clic', Mouse2: 'Clic dret', Tab: 'Tab', ControlLeft: 'Ctrl', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
 const TN = { use: 'la mà', scan: 'l’escàner', fire: 'el raig', jump: 'la motxilla', boost: 'el turbo', drive: 'el salt', missile: 'el míssil', menu: 'el menú' };
-export const key = (a, code = S.bind[a]) => G.touch && code === S.bind[a] ? TN[a] || a : NM[code] || code.replace(/^Key|^Digit/, '');
+// Mostra la lletra del teclat de qui juga (ZQSD en un AZERTY): els controls ja van per posició.
+let lay = null; try { navigator.keyboard?.getLayoutMap?.().then(m => { lay = m; }, () => { }); } catch { }
+export const key = (a, code = S.bind[a]) => G.touch && code === S.bind[a] ? TN[a] || a : NM[code] || lay?.get(code)?.toUpperCase() || code.replace(/^Key|^Digit/, '');
 const play = () => ['space', 'fly', 'foot'].includes(G.mode) && !G.menu;
 export function initInput(cv, ui) {
   addEventListener('keydown', e => { if (I.rebind) { e.preventDefault(); if (e.code !== 'Escape') { const o = Object.keys(S.bind).find(k => S.bind[k] === e.code); if (o) S.bind[o] = S.bind[I.rebind.a]; S.bind[I.rebind.a] = e.code; } const f = I.rebind.f; I.rebind = null; f(); return; }
-    if (e.target.matches?.('input')) return; if (['Tab', 'Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && (play() || e.code === 'Tab')) e.preventDefault(); if (e.code === 'Escape' && !e.repeat) { G.onEsc?.(); return; } if (!e.repeat) press(e.code); });
-  addEventListener('keyup', e => down.delete(e.code)); addEventListener('blur', clear); addEventListener('contextmenu', e => e.preventDefault());
+    if (e.target.matches?.('input')) return; if (['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) || (e.code === 'Space' && !e.target.matches?.('button'))) e.preventDefault(); if (e.code === 'Escape' && !e.repeat) { G.onEsc?.(); return; } if (!e.repeat) press(e.code); });
+  // Dins d'un portal, la roda no ha de moure la pàgina de fora.
+  addEventListener('wheel', e => { const s = e.target.closest?.('.sheet section'); if (!s || s.scrollHeight <= s.clientHeight) e.preventDefault(); }, { passive: false }); addEventListener('keyup', e => down.delete(e.code)); addEventListener('blur', clear); addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { if (!G.touch) { G.touch = true; document.documentElement.classList.add('touch'); } } });
   cv.addEventListener('mousedown', e => { if (G.touch || !play()) return; if (document.pointerLockElement !== cv && !G.noLock) { try { cv.requestPointerLock()?.catch?.(() => { }); } catch { G.noLock = true; } if (!G.noLock) return; } press('Mouse' + e.button); });
   addEventListener('mouseup', e => down.delete('Mouse' + e.button));

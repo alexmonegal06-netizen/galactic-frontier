@@ -11,7 +11,7 @@ export function initAudio() {
   const w = A.createBufferSource(); w.buffer = nb; w.loop = true; wind = A.createBiquadFilter(); wind.type = 'bandpass'; wind.frequency.value = 400; windG = A.createGain(); windG.gain.value = 0; w.connect(wind); wind.connect(windG); windG.connect(fx); w.start(); vols();
 }
 export const pause = h => { if (A) h ? A.suspend() : A.resume(); };
-export function vols() { if (!A) return; mu.gain.value = S.opt.vol * S.opt.mus * .55; fx.gain.value = S.opt.vol * .8; }
+export function vols() { if (!A) return; const v = G.mute ? 0 : S.opt.vol; mu.gain.value = v * S.opt.mus * .55; fx.gain.value = v * .8; }
 function tone(f, d, { v = .2, type = 'sine', a = .005, to = f, t = 0, out = fx } = {}) { if (!A || (A.state !== 'running' && !live)) return; const o = A.createOscillator(), g = A.createGain(), n = A.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), n + d); g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(v, n + a); g.gain.exponentialRampToValueAtTime(.0001, n + d); o.connect(g); g.connect(out); o.start(n); o.stop(n + d + .05); }
 function hiss(d, v, f0, f1, q = .8, t = 0, out = fx) { if (!A || (A.state !== 'running' && !live)) return; const s = A.createBufferSource(), g = A.createGain(), b = A.createBiquadFilter(), n = A.currentTime + t; s.buffer = nb; b.type = 'lowpass'; b.Q.value = q; b.frequency.setValueAtTime(f0, n); b.frequency.exponentialRampToValueAtTime(f1, n + d); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.0001, n + d); s.connect(b); b.connect(g); g.connect(out); s.start(n, Math.random()); s.stop(n + d); }
 export const sfx = {

@@ -33,7 +33,7 @@ export function sync(quiet) {
 export function accept() { const s = st(); s.on = 1; s.k = 0; if (cur().tg && cur().tg !== 'cendra') emit('target', cur().tg); if (s.i === 4) emit('target', S.rel.cendra ? 'nivia' : 'cendra'); sync(1); save(); }
 export function claim() { const s = st(), c = cur(); if (s.on !== 2) return null; S.cr += c.cr; if (c.mis) S.mis = Math.min(misMax(), S.mis + c.mis); let x = ''; if (c.gift && S.up[c.gift] < 3) { S.up[c.gift]++; x = ' · motor millorat'; emit('ship'); } if (s.i === 7) emit('paint', 'halia'); s.i++; s.on = 0; s.k = 0; emit('toast', `Capítol ${s.i} de ${CH.length} · +${c.cr} cr${x}`); save(); return c.end; }
 export const line = () => { const c = cur(), s = st(); if (!c || !s.on) return ''; return s.on === 2 ? `Torna a l’estació i parla amb ${{ ixara: 'l’Ixara', bru: 'en Bru', nell: 'la Nell' }[c.g]}` : c.do + (c.sc ? `: acosta-t’hi i mantén ${key('scan')}` : '') + (c.n ? ` (${s.k} de ${c.n})` : ''); };
-on('kill', t => { const s = st(); if (s.on !== 1) return; if (s.i === 0) s.k++; if (s.i === 5 && t === 'cuirassat') s.k = 1; if (s.i === 5 && s.k) { s.on = 2; S.hunt = 0; emit('chap', cur()); } sync(); });
+on('kill', t => { const s = st(); if (s.on !== 1 || t === 'dron') return; if (s.i === 0) s.k++; if (s.i === 5 && t === 'cuirassat') s.k = 1; if (s.i === 5 && s.k) { s.on = 2; S.hunt = 0; emit('chap', cur()); } sync(); });
 for (const e of ['relic', 'raceend', 'boss', 'wreck']) on(e, () => sync());
 // Pintures: unes es compren, les altres es guanyen.
 export const PAINT = {

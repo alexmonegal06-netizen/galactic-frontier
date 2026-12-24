@@ -1,7 +1,7 @@
 export const SIG = '#7ef7d4';
 export const MIN = {
-  ferrita: { n: 'Ferrita', c: '#c98a6a', p: 14 }, cristall: { n: 'Cristall', c: '#9fc4ff', p: 26 },
-  lumen: { n: 'Lumen', c: '#ff8fc0', p: 48 }, piroxe: { n: 'Piroxè', c: '#ff7a3a', p: 62 }, criogel: { n: 'Criogel', c: '#7fe3ff', p: 56 }, eter: { n: 'Èter', c: '#e8d27a', p: 120 },
+  ferrita: { n: 'Ferrita', c: '#c98a6a', p: 8 }, cristall: { n: 'Cristall', c: '#9fc4ff', p: 14 },
+  lumen: { n: 'Lumen', c: '#ff8fc0', p: 24 }, piroxe: { n: 'Piroxè', c: '#ff7a3a', p: 32 }, criogel: { n: 'Criogel', c: '#7fe3ff', p: 28 }, eter: { n: 'Èter', c: '#e8d27a', p: 65 },
 };
 export const UP = {
   motor: { n: 'Motor', d: 'Més velocitat i salts que gasten menys.', m: 'piroxe' }, armes: { n: 'Canons', d: 'Més dany, més cadència i més míssils.', m: 'piroxe' },

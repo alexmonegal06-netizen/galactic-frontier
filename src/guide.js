@@ -4,7 +4,7 @@ import { F } from './fx.js';
 import { held, key } from './input.js';
 import { sfx } from './audio.js';
 import * as SP from './space.js'; import * as SU from './surface.js';
-let yaw = 0, pit = 0, acc = 0, out = 0, wait = 0, mined = 0, spec = 0, dron = 0;
+let yaw = 0, pit = 0, acc = 0, out = 0, mined = 0, spec = 0, dron = 0;
 on('mined', () => mined = 1); on('species', () => spec = 1); on('kill', t => { if (t === 'dron') dron = 1; });
 const T = (pc, mob) => () => G.touch ? mob : pc();
 // w: on s'ha de ser (nau a l'espai, planeta, a peu). p: progrés de 0 a 1.
@@ -21,14 +21,15 @@ const STEPS = [
   { w: 'foot', a: () => { mined = 0; }, t: T(() => `Busca un cristall que brilli i mantén ${key('fire')} per picar-lo`, 'Busca un cristall que brilli i mantén el raig'), p: () => mined ? 1 : SU.world()?.aim ? 1 - SU.world().aim.hp : 0 },
 ];
 export const guiding = () => S.tut >= 0 && S.tut < STEPS.length;
-export function skip() { S.tut = -1; SP.dropDron(); save(); }
-export function restart() { S.tut = 0; acc = 0; out = 0; wait = 0; save(); }
+export function skip() { S.tut = -1; S.redo = 0; out = 0; SP.dropDron(); save(); }
+export function restart() { S.tut = 0; S.redo = 1; ready = -1; acc = 0; out = 0; save(); }
 let ready = -1;
 export function guide(dt) { // retorna { t, k, ok } o null
   if (!guiding() || G.menu) return null;
-  if (out > 0) { out -= dt; if (out <= 0) { S.tut++; acc = 0; if (S.tut >= STEPS.length) { S.tut = -1; S.cr += 150; sfx.ok(); emit('card', 'Ja en saps', 'Guia acabada · +150 cr'); emit('say', 'Brúixola', 'La resta te l’ensenyarà el camí. Segueix el feix de llum fins al temple.', 5); } save(); } yaw = F.yaw; pit = F.pit; return { t: txt, k: 1, ok: 1, i: S.tut, n: STEPS.length }; }
+  if (out > 0) { out -= dt; if (out <= 0) { S.tut++; acc = 0; if (S.tut >= STEPS.length) { S.tut = -1; const pay = !S.tips.tut; S.tips.tut = 1; S.redo = 0; if (pay) S.cr += 150; sfx.ok(); emit('card', 'Ja en saps', pay ? 'Guia acabada · +150 cr' : 'Guia acabada'); emit('say', 'Brúixola', 'La resta te l’ensenyarà el camí. Segueix el feix de llum fins al temple.', 5); } save(); } yaw = F.yaw; pit = F.pit; return { t: txt, k: 1, ok: 1, i: S.tut, n: STEPS.length }; }
   let s = STEPS[S.tut];
   // Si ja ha entrat al planeta pel seu compte, els passos de l'espai es donen per fets.
+  if (G.planet && S.redo && S.tut < 4) return { t: 'Torna a l’espai per començar la guia', k: 0 };
   if (G.planet && s.w === 'space') { while (STEPS[S.tut].w === 'space') S.tut++; s = STEPS[S.tut]; acc = 0; SP.dropDron(); }
   if (ready !== S.tut) { ready = S.tut; acc = 0; s.a?.(); yaw = F.yaw; pit = F.pit; }
   let t = s.t(), k = 0;

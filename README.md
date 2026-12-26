@@ -1,4 +1,6 @@
-# Galactic Frontier
+# Senyal d’Halia
+
+(Abans es deia «Galactic Frontier»: el repositori, l’adreça i la clau de la partida desada conserven aquell nom.) En anglès, «Signal from Halia».
 
 **Juga-hi:** https://alexmonegal06-netizen.github.io/galactic-frontier/
 

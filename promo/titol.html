@@ -1,0 +1,11 @@
+<!DOCTYPE html><meta charset="utf-8"><style>@font-face{font-family:T;src:url(/*LLETRA*/)}
+*{margin:0}html,body{background:transparent;overflow:hidden;width:100vw;height:100vh}
+h1{position:absolute;font:800 100px/.8 T;text-transform:uppercase;letter-spacing:-.015em;color:#fbf5e9;transform:skewX(-7deg);transform-origin:0 100%;white-space:nowrap}
+span{display:block}.b{color:#ff6a4d}
+.o,.o .b{color:#17121f;-webkit-text-stroke:.27em #17121f;stroke-linejoin:round;text-shadow:.02em .05em 0 #17121f,.03em .09em 0 #17121f}
+</style><h1 class="o"><span>Signal</span><span class="b">from Halia</span></h1><h1><span>Signal</span><span class="b">from Halia</span></h1><script>
+const hs=document.querySelectorAll('h1'),W=innerWidth,H=innerHeight,r=W/H;
+document.fonts.load('800 100px T').finally(()=>{const w=hs[1].offsetWidth/100;let f,x,y;
+if(r>1.2){f=W*.475/w;x=W*.045;y=H*.5-f*.8}else if(r<.8){f=W*.86/w;x=W*.05;y=H*.045}else{f=W*.8/w;x=W*.05;y=H*.045}
+hs.forEach(h=>h.style.cssText=`font-size:${f}px;left:${x}px;top:${y}px`)});
+</script>

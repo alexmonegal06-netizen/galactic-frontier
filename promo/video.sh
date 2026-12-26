@@ -1,0 +1,5 @@
+# video.sh <carpeta> <l|p|q> <sortida.mp4> : grava les escenes i les munta a 60 fps, sense so. El primer fotograma és la portada.
+S=$1; TOT="inici:0-112,camp:12-120,combat:10-160,peu:62-206,verdaia:0-96,cendra:84-180,orfe:30-120,salt:70-200,boss:20-180"
+case $2 in l) z=1920x1080; sh=$TOT; po=5251;; p) z=1080x1620; sh=$TOT; po=5252;; q) z=1080x1080; sh="inici:0-96,combat:20-100,peu:92-162,cendra:92-160"; po=5253;; esac
+[ -n "$SENSE_GRAVAR" ] || { rm -rf $S/v$2; LIM=400 node promo/captura.mjs $S/v$2 "w=${z%x*}&h=${z#*x}&shots=$sh" $po || exit 1; }
+cat $S/v$2/*.jpg | ffmpeg -v error -y -f image2pipe -c:v mjpeg -framerate 60 -i - -loop 1 -framerate 60 -t 1 -i $S/t$z.png -filter_complex "[1]format=rgba,fade=out:st=0.4:d=0.35:alpha=1[t];[0]format=gbrp[a];[a][t]overlay=format=gbrp:eof_action=pass,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -an -c:v libx264 -preset medium -crf 18 -maxrate 18M -bufsize 30M -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart "$3"
